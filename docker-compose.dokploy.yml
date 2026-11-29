@@ -1,0 +1,105 @@
+# Dokploy Production Docker Compose with Wildcard Domain + Traefik Routing
+# Set Compose Path in Dokploy to: ./docker-compose.dokploy.yml
+# Required in Dokploy Environment:
+#   TABBYCAT_BASE_DOMAIN=yourdomain.com
+#   TENANT_BASE_DOMAIN=yourdomain.com
+#   TRAEFIK_CERT_RESOLVER=letsencrypt   # or your DNS-01 wildcard certresolver name
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-tabbycat}
+      - POSTGRES_USER=${POSTGRES_USER:-tabbycat}
+      - POSTGRES_DB=${POSTGRES_DB:-tabbycat}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks:
+      - internal
+    restart: unless-stopped
+
+  redis:
+    image: redis:6
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    restart: unless-stopped
+
+  web:
+    build: .
+    command:
+      [
+        "./bin/docker-wait.sh",
+        "--timeout=0",
+        "db:5432",
+        "--",
+        "./bin/docker-run-honcho.sh",
+      ]
+    depends_on:
+      - db
+      - redis
+    expose:
+      - "8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DEBUG=0
+      - IN_DOCKER=1
+      - DISABLE_SENTRY=1
+      - DOCKER_REDIS=1
+      - USING_NGINX=1
+    working_dir: /tcd
+    networks:
+      - internal
+      - dokploy-network
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      # Match apex (yourdomain.com) and all subdomains (admin., client., <org>.)
+      - "traefik.http.routers.tabbycat-saas.rule=Host(`${TABBYCAT_BASE_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\\.${TABBYCAT_BASE_DOMAIN}$`)"
+      - "traefik.http.routers.tabbycat-saas.entrypoints=websecure"
+      - "traefik.http.routers.tabbycat-saas.tls=true"
+      - "traefik.http.routers.tabbycat-saas.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}"
+      - "traefik.http.routers.tabbycat-saas.tls.domains[0].main=${TABBYCAT_BASE_DOMAIN}"
+      - "traefik.http.routers.tabbycat-saas.tls.domains[0].sans=*.${TABBYCAT_BASE_DOMAIN}"
+      - "traefik.http.services.tabbycat-saas.loadbalancer.server.port=8000"
+
+  worker:
+    build: .
+    command:
+      [
+        "./bin/docker-wait.sh",
+        "--timeout=0",
+        "web:8000",
+        "--",
+        "./bin/docker-run-worker.sh",
+      ]
+    depends_on:
+      - db
+      - redis
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DEBUG=0
+      - IN_DOCKER=1
+      - DISABLE_SENTRY=1
+      - DOCKER_REDIS=1
+      - USING_NGINX=1
+    working_dir: /tcd
+    networks:
+      - internal
+    restart: unless-stopped
+
+networks:
+  internal:
+    driver: bridge
+  dokploy-network:
+    external: true
+
+volumes:
+  pgdata:
+  redis_data:

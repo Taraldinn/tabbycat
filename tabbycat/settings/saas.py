@@ -19,6 +19,8 @@ USE_X_FORWARDED_HOST = True
 
 CSRF_TRUSTED_ORIGINS = list(globals().get('CSRF_TRUSTED_ORIGINS', []))
 for _origin in (
+    f"https://{TABBYCAT_BASE_DOMAIN}",
+    f"http://{TABBYCAT_BASE_DOMAIN}",
     f"https://*.{TABBYCAT_BASE_DOMAIN}",
     f"http://*.{TABBYCAT_BASE_DOMAIN}",
     f"https://*.{TENANT_BASE_DOMAIN}",
