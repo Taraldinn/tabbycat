@@ -101,6 +101,12 @@ class SubscriptionPlanForm(forms.ModelForm):
 
 
 class PlatformConfigForm(forms.ModelForm):
+    smtp_password = forms.CharField(
+        required=False,
+        widget=forms.PasswordInput(attrs={'placeholder': 'Leave blank to keep existing password'}),
+        label='SMTP Password',
+    )
+
     class Meta:
         model = PlatformConfig
         fields = [
@@ -112,7 +118,25 @@ class PlatformConfigForm(forms.ModelForm):
             'rocket_number',
             'bank_details',
             'payment_instructions',
+            'smtp_enabled',
+            'smtp_host',
+            'smtp_port',
+            'smtp_use_tls',
+            'smtp_use_ssl',
+            'smtp_username',
+            'smtp_password',
+            'smtp_from_email',
         ]
+
+    def clean_smtp_password(self):
+        pw = self.cleaned_data.get('smtp_password')
+        if not pw and self.instance and self.instance.pk:
+            return self.instance.smtp_password
+        return pw
+
+
+class TestSMTPForm(forms.Form):
+    recipient_email = forms.EmailField(label='Test Recipient Email')
 
 
 class ResetTenantAdminPasswordForm(forms.Form):

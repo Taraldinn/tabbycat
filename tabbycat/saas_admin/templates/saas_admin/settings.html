@@ -1,18 +1,45 @@
 {% extends "saas_admin/base.html" %}
 {% block title %}Platform Settings | Tabbycat SaaS Admin{% endblock %}
 {% block content %}
-<div class="topbar"><h1>Platform Settings &amp; Payment Accounts</h1></div>
-<div class="card" style="max-width:720px;">
-  <form method="post">
-    {% csrf_token %}
-    {% for field in form %}
-      <div class="form-row">
-        <label>{{ field.label }}</label>
-        {{ field }}
-        {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
-      </div>
-    {% endfor %}
-    <button class="btn btn-primary" type="submit">Save Settings</button>
-  </form>
+<div class="topbar"><h1>Platform Settings, Payments &amp; Global SMTP</h1></div>
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.5rem; align-items:start;">
+  <div class="card">
+    <h2 style="margin-top:0;">Platform &amp; Global SMTP Configuration</h2>
+    <p class="muted" style="margin-top:0;">
+      Global SMTP settings apply automatically to every organization and package in Tabbycat's core mailing system.
+      Leave <strong>SMTP Host</strong> blank to use the server's <code>EMAIL_HOST</code> environment variables.
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-row">
+          <label>{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="muted" style="font-size:0.85rem;">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Save Settings</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0;">Test Global SMTP</h2>
+    <p class="muted" style="margin-top:0;">
+      Send a test message using the currently saved global SMTP configuration (Admin UI or environment variables).
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="test_smtp">
+      {% for field in test_form %}
+        <div class="form-row">
+          <label>{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-secondary" type="submit">Send Test Email</button>
+    </form>
+  </div>
 </div>
 {% endblock %}

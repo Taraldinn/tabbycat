@@ -688,3 +688,69 @@ class PackageSystemsAndLifecycleTests(SaaSBaseTransactionTestCase):
                 t2.full_clean()
             with self.assertRaises(ValidationError):
                 t2.save()
+
+    def test_global_smtp_settings_available_for_all_tenants(self):
+        from unittest.mock import MagicMock, patch
+        from django.core.mail import EmailMessage, get_connection
+        from saas.email_backend import SaaSEmailBackend, get_global_from_email
+
+        with public_schema_context():
+            cfg = PlatformConfig.get_solo()
+            cfg.smtp_enabled = True
+            cfg.smtp_host = 'smtp.global-provider.example'
+            cfg.smtp_port = 587
+            cfg.smtp_use_tls = True
+            cfg.smtp_use_ssl = False
+            cfg.smtp_username = 'mailer@global-provider.example'
+            cfg.smtp_password = 'super-secret-smtp-password'
+            cfg.smtp_from_email = 'Tabbycat Mail <noreply@global-provider.example>'
+            cfg.save()
+
+        # Provision two separate tenant orgs (one Subscription, one Individual Tournament)
+        owner = User.objects.create_user(username='smtp_owner', email='s@example.com', password='pw')
+        org_sub = Organization.objects.create(
+            name='SMTP Sub Org',
+            slug='smtpsub',
+            owner=owner,
+            status=Organization.Status.ACTIVE,
+        )
+        org_sub.ensure_system_domain()
+        provision_tenant_schema(org_sub, 'admin', 's@example.com', 'tabpass123')
+        self._created_schemas.append(org_sub.schema_name)
+        OrganizationSubscription.activate_for_plan(org_sub, self.present_pkg, is_trial=False)
+
+        org_ind = Organization.objects.create(
+            name='SMTP Ind Org',
+            slug='smtpind',
+            owner=owner,
+            status=Organization.Status.ACTIVE,
+        )
+        org_ind.ensure_system_domain()
+        provision_tenant_schema(org_ind, 'admin', 's@example.com', 'tabpass123')
+        self._created_schemas.append(org_ind.schema_name)
+        OrganizationSubscription.activate_for_plan(org_ind, self.single_pkg, is_trial=False)
+
+        # Both tenant schemas resolve global PlatformConfig SMTP settings automatically
+        for org in (org_sub, org_ind):
+            with schema_context(org.schema_name, tenant=org):
+                backend = get_connection(backend='saas.email_backend.SaaSEmailBackend')
+                self.assertIsInstance(backend, SaaSEmailBackend)
+                self.assertEqual(backend.host, 'smtp.global-provider.example')
+                self.assertEqual(backend.port, 587)
+                self.assertTrue(backend.use_tls)
+                self.assertEqual(backend.username, 'mailer@global-provider.example')
+                self.assertEqual(backend.password, 'super-secret-smtp-password')
+                self.assertEqual(get_global_from_email(), 'Tabbycat Mail <noreply@global-provider.example>')
+
+                msg = EmailMessage(
+                    subject='Tenant Round Draw',
+                    body='Your round 1 draw is ready.',
+                    from_email='Tabbycat Tournament <webmaster@localhost>',
+                    to=['speaker@example.com'],
+                    connection=backend,
+                )
+                with patch('django.core.mail.backends.smtp.EmailBackend.send_messages', return_value=1) as mock_send:
+                    sent = msg.send()
+                    self.assertEqual(sent, 1)
+                    mock_send.assert_called_once()
+                    self.assertEqual(msg.from_email, 'Tabbycat Tournament <noreply@global-provider.example>')

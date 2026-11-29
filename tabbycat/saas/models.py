@@ -176,6 +176,27 @@ class PlatformConfig(models.Model):
         blank=True,
         default='Send the plan fee via bKash, Nagad, Rocket, or Bank transfer and submit your Transaction ID & sender number below. Your subscription activates once verified by the platform admin.',
     )
+    smtp_enabled = models.BooleanField(
+        default=True,
+        help_text=_('Enable global SMTP mailing for all organizations and packages.'),
+    )
+    smtp_host = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        help_text=_('Global SMTP host (leave blank to use environment EMAIL_HOST).'),
+    )
+    smtp_port = models.PositiveIntegerField(default=587)
+    smtp_use_tls = models.BooleanField(default=True)
+    smtp_use_ssl = models.BooleanField(default=False)
+    smtp_username = models.CharField(max_length=255, blank=True, default='')
+    smtp_password = models.CharField(max_length=255, blank=True, default='')
+    smtp_from_email = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        help_text=_('Global default From email (e.g. Tabbycat <noreply@yourdomain.com>).'),
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     @classmethod

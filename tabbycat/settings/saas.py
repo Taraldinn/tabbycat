@@ -59,3 +59,23 @@ if 'CHANNEL_LAYERS' in globals() and 'default' in CHANNEL_LAYERS:
         CHANNEL_LAYERS['default']['BACKEND'] = 'saas.channels.TenantRedisChannelLayer'
     elif 'InMemoryChannelLayer' in _backend:
         CHANNEL_LAYERS['default']['BACKEND'] = 'saas.channels.TenantInMemoryChannelLayer'
+
+# ==============================================================================
+# Global SMTP Email Settings (Available to all tenant packages & worker)
+# ==============================================================================
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'saas.email_backend.SaaSEmailBackend')
+if os.environ.get('EMAIL_HOST'):
+    EMAIL_HOST = os.environ['EMAIL_HOST'].strip()
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+    EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'false').strip().lower() in ('1', 'true', 'yes')
+    EMAIL_USE_TLS = (
+        False
+        if EMAIL_USE_SSL
+        else os.environ.get('EMAIL_USE_TLS', 'true').strip().lower() in ('1', 'true', 'yes')
+    )
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+
+if os.environ.get('DEFAULT_FROM_EMAIL'):
+    DEFAULT_FROM_EMAIL = os.environ['DEFAULT_FROM_EMAIL'].strip()
+    SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL).strip()

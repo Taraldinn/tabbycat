@@ -35,6 +35,7 @@ from .forms import (
     PlatformConfigForm,
     ResetTenantAdminPasswordForm,
     SubscriptionPlanForm,
+    TestSMTPForm,
 )
 
 User = get_user_model()
@@ -615,7 +616,27 @@ def payment_review(request, payment_id):
 @saas_owner_required
 def platform_settings(request):
     config = PlatformConfig.get_solo()
-    if request.method == 'POST':
+    test_form = TestSMTPForm(initial={'recipient_email': getattr(request.user, 'email', '') or ''})
+    if request.method == 'POST' and request.POST.get('action') == 'test_smtp':
+        form = PlatformConfigForm(instance=config)
+        test_form = TestSMTPForm(request.POST)
+        if test_form.is_valid():
+            recipient = test_form.cleaned_data['recipient_email']
+            try:
+                from django.core.mail import send_mail
+                from saas.email_backend import get_global_from_email
+                send_mail(
+                    subject='Tabbycat SaaS Global SMTP Test',
+                    message='Global SMTP email settings are working for all Tabbycat organizations and packages.',
+                    from_email=get_global_from_email(),
+                    recipient_list=[recipient],
+                    fail_silently=False,
+                )
+                messages.success(request, f"Test email sent to {recipient}.")
+            except Exception as exc:
+                messages.error(request, f"SMTP test failed: {exc}")
+            return redirect('saas_admin:settings')
+    elif request.method == 'POST':
         form = PlatformConfigForm(request.POST, instance=config)
         if form.is_valid():
             form.save()
@@ -624,4 +645,8 @@ def platform_settings(request):
             return redirect('saas_admin:settings')
     else:
         form = PlatformConfigForm(instance=config)
-    return render(request, 'saas_admin/settings.html', {'form': form, 'config': config})
+    return render(
+        request,
+        'saas_admin/settings.html',
+        {'form': form, 'test_form': test_form, 'config': config},
+    )
