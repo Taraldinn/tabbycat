@@ -4,8 +4,15 @@ import os
 # Multi-Tenant SaaS Configuration (Applied after environment-specific settings)
 # ==============================================================================
 
-TABBYCAT_BASE_DOMAIN = os.environ.get('TABBYCAT_BASE_DOMAIN', 'example.com').strip().lower()
-TENANT_BASE_DOMAIN = os.environ.get('TENANT_BASE_DOMAIN', TABBYCAT_BASE_DOMAIN).strip().lower()
+def _clean_domain(val: str, default: str = 'example.com') -> str:
+    val = (val or default).strip().strip('"').strip("'").lower()
+    if '://' in val:
+        val = val.split('://', 1)[1]
+    return val.split('/')[0].split(':')[0].strip('.')
+
+
+TABBYCAT_BASE_DOMAIN = _clean_domain(os.environ.get('TABBYCAT_BASE_DOMAIN', ''), 'example.com')
+TENANT_BASE_DOMAIN = _clean_domain(os.environ.get('TENANT_BASE_DOMAIN', ''), TABBYCAT_BASE_DOMAIN)
 SAAS_ADMIN_SUBDOMAIN = os.environ.get('SAAS_ADMIN_SUBDOMAIN', 'admin').strip().lower()
 SAAS_CLIENT_SUBDOMAIN = os.environ.get('SAAS_CLIENT_SUBDOMAIN', 'client').strip().lower()
 
