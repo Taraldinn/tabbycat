@@ -50,6 +50,14 @@ services:
       - DISABLE_SENTRY=1
       - DOCKER_REDIS=1
       - USING_NGINX=1
+      - TABBYCAT_BASE_DOMAIN=${TABBYCAT_BASE_DOMAIN:-example.com}
+      - TENANT_BASE_DOMAIN=${TENANT_BASE_DOMAIN:-${TABBYCAT_BASE_DOMAIN:-example.com}}
+      - SAAS_ADMIN_SUBDOMAIN=${SAAS_ADMIN_SUBDOMAIN:-admin}
+      - SAAS_CLIENT_SUBDOMAIN=${SAAS_CLIENT_SUBDOMAIN:-client}
+      - TABBYCAT_BASE_DOMAIN=${TABBYCAT_BASE_DOMAIN:-example.com}
+      - TENANT_BASE_DOMAIN=${TENANT_BASE_DOMAIN:-${TABBYCAT_BASE_DOMAIN:-example.com}}
+      - SAAS_ADMIN_SUBDOMAIN=${SAAS_ADMIN_SUBDOMAIN:-admin}
+      - SAAS_CLIENT_SUBDOMAIN=${SAAS_CLIENT_SUBDOMAIN:-client}
     working_dir: /tcd
     networks:
       - internal
@@ -58,8 +66,8 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=dokploy-network"
-      # Match apex (yourdomain.com) and all subdomains (admin., client., <org>.)
-      - "traefik.http.routers.tabbycat-saas.rule=Host(`${TABBYCAT_BASE_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\\.${TABBYCAT_BASE_DOMAIN}$`)"
+      # Match apex (yourdomain.com), admin/client portals, and all tenant subdomains (<org>.yourdomain.com)
+      - "traefik.http.routers.tabbycat-saas.rule=Host(`${TABBYCAT_BASE_DOMAIN}`, `${SAAS_ADMIN_SUBDOMAIN:-admin}.${TABBYCAT_BASE_DOMAIN}`, `${SAAS_CLIENT_SUBDOMAIN:-client}.${TABBYCAT_BASE_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\\.${TABBYCAT_BASE_DOMAIN}$`)"
       - "traefik.http.routers.tabbycat-saas.entrypoints=websecure"
       - "traefik.http.routers.tabbycat-saas.tls=true"
       - "traefik.http.routers.tabbycat-saas.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}"
@@ -89,6 +97,10 @@ services:
       - DISABLE_SENTRY=1
       - DOCKER_REDIS=1
       - USING_NGINX=1
+      - TABBYCAT_BASE_DOMAIN=${TABBYCAT_BASE_DOMAIN:-example.com}
+      - TENANT_BASE_DOMAIN=${TENANT_BASE_DOMAIN:-${TABBYCAT_BASE_DOMAIN:-example.com}}
+      - SAAS_ADMIN_SUBDOMAIN=${SAAS_ADMIN_SUBDOMAIN:-admin}
+      - SAAS_CLIENT_SUBDOMAIN=${SAAS_CLIENT_SUBDOMAIN:-client}
     working_dir: /tcd
     networks:
       - internal
