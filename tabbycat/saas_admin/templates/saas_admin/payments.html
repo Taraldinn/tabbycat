@@ -1,0 +1,50 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Payment Approvals | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Manual Payment Approvals (bKash / Nagad / Rocket / Bank)</h1></div>
+
+<div class="card">
+  <form method="get" class="inline" style="margin-bottom:16px;">
+    <select name="status" style="width:220px;margin:0;">
+      <option value="">All payment requests</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-ghost" type="submit">Filter</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr><th>Organization</th><th>Plan</th><th>Method</th><th>Sender</th><th>TrxID</th><th>Amount</th><th>Status</th><th>Review</th></tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td>{{ p.organization.name }}</td>
+        <td>{{ p.plan.name }}</td>
+        <td>{{ p.get_payment_method_display }}</td>
+        <td><code>{{ p.sender_number }}</code></td>
+        <td><code>{{ p.transaction_id }}</code></td>
+        <td>৳{{ p.amount_bdt }}</td>
+        <td><span class="badge badge-{{ p.status|lower }}">{{ p.get_status_display }}</span></td>
+        <td>
+          {% if p.status == 'PENDING' %}
+          <form method="post" action="{% url 'saas_admin:payment_review' p.id %}" class="inline">
+            {% csrf_token %}
+            <input type="text" name="admin_note" placeholder="Optional note" style="width:140px;margin:0;">
+            <button class="btn btn-success btn-sm" type="submit" name="action" value="approve">Approve</button>
+            <button class="btn btn-danger btn-sm" type="submit" name="action" value="reject">Reject</button>
+          </form>
+          {% else %}
+            <span class="help">{{ p.reviewed_by.username|default:"—" }} · {{ p.admin_note|default:"Reviewed" }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="help">No payment requests found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

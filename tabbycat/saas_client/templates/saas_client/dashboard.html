@@ -1,0 +1,88 @@
+{% extends "saas_client/base.html" %}
+{% block title %}Dashboard | Tabbycat Client Portal{% endblock %}
+{% block content %}
+{% if not org %}
+  <div class="card">
+    <h1>No Organization Yet</h1>
+    <p class="help">Register your first debate organization to get an isolated Tabbycat workspace.</p>
+    <a class="btn btn-primary" href="{% url 'saas_client:create_org' %}">Create Organization</a>
+  </div>
+{% else %}
+  <div class="topbar">
+    <div>
+      <h1>{{ org.name }}</h1>
+      <div class="help">
+        Status: <span class="badge badge-{{ org.status|lower }}">{{ org.get_status_display }}</span>
+        · Primary URL: <a href="{{ tab_url }}" target="_blank" rel="noopener"><code>{{ primary_domain }}</code></a>
+      </div>
+    </div>
+    <div class="inline">
+      {% if orgs|length > 1 %}
+      <form method="get" class="inline">
+        <select name="org" onchange="this.form.submit()" style="width:auto;margin:0;">
+          {% for o in orgs %}
+          <option value="{{ o.id }}" {% if o.id == org.id %}selected{% endif %}>{{ o.name }} ({{ o.slug }})</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+      <a class="btn btn-ghost" href="{% url 'saas_client:create_org' %}">+ New Organization</a>
+      <a class="btn btn-primary" href="{% url 'saas_client:redirect_tab' %}">Redirect to Tab Site &rarr;</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="help">Subscription Plan</div>
+      <div style="font-size:22px;font-weight:700;margin:6px 0;">{{ usage.plan_name }}</div>
+      <div>
+        <span class="badge badge-{{ usage.subscription_status|lower }}">{{ usage.subscription_status }}</span>
+        {% if org.subscription.ends_at %}
+          <span class="help">until {{ org.subscription.ends_at|date:"Y-m-d" }}</span>
+        {% endif %}
+      </div>
+      <div style="margin-top:12px;"><a href="{% url 'saas_client:subscription' %}">Manage / Upgrade Plan &rarr;</a></div>
+    </div>
+
+    <div class="card">
+      <div class="help">Tournament Usage &amp; Individual Credits</div>
+      <div style="font-size:22px;font-weight:700;margin:6px 0;">
+        {{ usage.tournament_count }} / {% if usage.max_tournaments == 0 and usage.subscription_status != 'NONE' %}&infin;{% else %}{{ usage.max_tournaments }}{% endif %}
+        {% if usage.available_tournament_credits %}
+          <span class="badge badge-active" style="vertical-align:middle;">+{{ usage.available_tournament_credits }} Individual Credit(s)</span>
+        {% endif %}
+      </div>
+      <div class="help">Isolated schema: <code>{{ org.schema_name }}</code> · 30d name lock · 90d lifecycle</div>
+    </div>
+
+    <div class="card">
+      <div class="help">Custom Domains</div>
+      <div style="font-size:22px;font-weight:700;margin:6px 0;">
+        {{ usage.custom_domain_count }} / {{ usage.max_custom_domains }}
+      </div>
+      <div style="margin-top:12px;"><a href="{% url 'saas_client:domains' %}">Add / Configure Domain &rarr;</a></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Recent Payment Requests</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Plan</th><th>Method</th><th>TrxID</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for p in recent_payments %}
+        <tr>
+          <td>{{ p.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ p.plan.name }}</td>
+          <td>{{ p.get_payment_method_display }}</td>
+          <td><code>{{ p.transaction_id }}</code></td>
+          <td>৳{{ p.amount_bdt }}</td>
+          <td><span class="badge badge-{{ p.status|lower }}">{{ p.get_status_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="help">No payment requests submitted yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

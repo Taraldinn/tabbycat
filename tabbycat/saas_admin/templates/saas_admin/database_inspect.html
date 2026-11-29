@@ -1,0 +1,46 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Inspect {{ org.schema_name }} | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Schema Inspector: <code>{{ org.schema_name }}</code></h1>
+    <div class="help">{{ org.name }} · {{ stats.table_count }} tables · {{ stats.size_mb }} MB · {{ stats.estimated_rows }} est. rows</div>
+  </div>
+  <div class="inline">
+    <form method="post" action="{% url 'saas_admin:database_migrate' org.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'saas_admin:database_inspect' org.id %}">
+      <button class="btn btn-primary" type="submit">Run Migrations</button>
+    </form>
+    <a class="btn btn-ghost" href="{% url 'saas_admin:databases' %}">All Databases</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Isolated Schema Tables</h2>
+  <table>
+    <thead><tr><th>Table Name</th><th>Size</th><th>Estimated Rows</th></tr></thead>
+    <tbody>
+      {% for t in tables %}
+      <tr>
+        <td><code>{{ t.table_name }}</code></td>
+        <td>{{ t.size_pretty }}</td>
+        <td>{{ t.row_estimate }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" class="help">Schema does not exist or has no tables.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" style="border-color:rgba(239,68,68,.45);">
+  <h2>Danger Zone: Drop Tenant Schema</h2>
+  <p class="help">Permanently deletes all data inside <code>{{ org.schema_name }}</code>. Type <code>{{ org.schema_name }}</code> to confirm.</p>
+  <form method="post" action="{% url 'saas_admin:database_drop' org.id %}" class="inline">
+    {% csrf_token %}
+    <input type="text" name="confirm_schema" placeholder="{{ org.schema_name }}" style="width:240px;margin:0;" required>
+    <button class="btn btn-danger" type="submit">Drop Isolated Schema</button>
+  </form>
+</div>
+{% endblock %}

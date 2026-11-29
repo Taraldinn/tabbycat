@@ -1,0 +1,35 @@
+{% extends "saas_client/base.html" %}
+{% block title %}Manual Payment Checkout | Tabbycat Client Portal{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Pay for {{ plan.name }} — ৳{{ plan.price_bdt }}</h1>
+  <a class="btn btn-ghost" href="{% url 'saas_client:subscription' %}">Back to Plans</a>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Payment Accounts (Bangladesh)</h2>
+    <p class="help">{{ config.payment_instructions }}</p>
+    <p><strong>bKash:</strong> <code>{{ config.bkash_number }}</code></p>
+    <p><strong>Nagad:</strong> <code>{{ config.nagad_number }}</code></p>
+    <p><strong>Rocket:</strong> <code>{{ config.rocket_number }}</code></p>
+    <p><strong>Bank Transfer:</strong></p>
+    <pre style="background:#f1f5f9;padding:12px;border-radius:8px;font-size:13px;white-space:pre-wrap;">{{ config.bank_details }}</pre>
+  </div>
+
+  <div class="card">
+    <h2>Submit Transaction Proof</h2>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-row">
+          <label>{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-success" type="submit">Submit Payment for Verification</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

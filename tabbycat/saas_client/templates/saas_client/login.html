@@ -1,0 +1,24 @@
+{% extends "saas_client/base.html" %}
+{% block title %}Sign In | Tabbycat Client Portal{% endblock %}
+{% block content %}
+<div class="card" style="max-width:440px;margin:40px auto;">
+  <h1>Client Portal Sign In</h1>
+  <p class="help" style="margin-bottom:18px;">Manage your Tabbycat subscription, custom domain, and launch your tab site.</p>
+  {% if error %}<div class="msg msg-error">{{ error }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-row">
+      <label for="id_username">Username</label>
+      <input id="id_username" type="text" name="username" required autofocus>
+    </div>
+    <div class="form-row">
+      <label for="id_password">Password</label>
+      <input id="id_password" type="password" name="password" required>
+    </div>
+    <button class="btn btn-primary" type="submit" style="width:100%;">Sign In</button>
+  </form>
+  <p class="help" style="margin-top:14px;text-align:center;">
+    New organization? <a href="{% url 'saas_client:register' %}">Register here</a>
+  </p>
+</div>
+{% endblock %}

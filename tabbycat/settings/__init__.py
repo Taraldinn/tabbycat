@@ -41,4 +41,5 @@ else:
     else:
         root.info('SPLIT_SETTINGS: imported local.py')
 
+base_settings.append('saas.py')
 include(*base_settings)

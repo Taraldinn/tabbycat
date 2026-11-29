@@ -224,7 +224,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.RunSQL("INSERT INTO adjfeedback_question (id, seq, tournament_id, text, name, answer_type, required, min_value, max_value, choices, for_content_type_id) SELECT id, seq, tournament_id, text, name, answer_type, required, min_value, max_value, choices, (SELECT id FROM django_content_type WHERE model='adjudicatorfeedback') for_content_type_id FROM adjfeedback_adjudicatorfeedbackquestion", migrations.RunSQL.noop),
-        migrations.RunSQL("SELECT pg_catalog.setval('public.adjfeedback_question_id_seq', (SELECT last_value FROM adjfeedback_adjudicatorfeedbackquestion_id_seq), true)", migrations.RunSQL.noop),
+        migrations.RunSQL("SELECT pg_catalog.setval('adjfeedback_question_id_seq', (SELECT last_value FROM adjfeedback_adjudicatorfeedbackquestion_id_seq), true)", migrations.RunSQL.noop),
         migrations.RunSQL(
             "ALTER TABLE adjfeedback_adjudicatorfeedbackquestion DROP CONSTRAINT adjfeed_adjudicatorfeedbackquestion_tournament__reference_uniq, DROP CONSTRAINT adjfeed_adjudicatorfeedbackquestion_tournament__seq_uniq, DROP COLUMN answer_type, DROP COLUMN choices, DROP COLUMN max_value, DROP COLUMN min_value, DROP COLUMN required, DROP COLUMN seq, DROP COLUMN name, DROP COLUMN text, DROP COLUMN tournament_id",
             state_operations=[

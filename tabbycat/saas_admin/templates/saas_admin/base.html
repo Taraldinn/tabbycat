@@ -1,0 +1,109 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SaaS Admin | Tabbycat Platform{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'logo-32x32.png' %}" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
+  <style>
+    :root {
+      --bg:#f8fafc; --sidebar:#ffffff; --card:#ffffff; --card-alt:#f8f9fa;
+      --border:#dee2e6; --text:#212529; --muted:#6c757d; --accent:#663da0; --accent-dark:#522f82;
+      --green:#00bf8a; --amber:#fd681d; --red:#d1185e;
+    }
+    * { box-sizing:border-box; }
+    body, h1, h2, h3, h4, h5, h6, .btn, button, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+    body { margin:0; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { color:var(--accent-dark); text-decoration:underline; }
+    .sidebar { width:255px; background:var(--sidebar); border-right:1px solid #e9ecef; padding:20px 16px; display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
+    .brand { font-size:16px; font-weight:700; padding:6px 10px 16px; border-bottom:1px solid #e9ecef; margin-bottom:10px; display:flex; align-items:center; gap:10px; color:var(--text); }
+    .brand span { display:block; font-size:11px; font-weight:500; color:var(--muted); margin-top:2px; }
+    .nav-link { display:block; padding:9px 12px; border-radius:0.25rem; color:#495057; font-size:14px; font-weight:600; text-decoration:none; }
+    .nav-link:hover { background:#f8f9fa; color:var(--accent); text-decoration:none; }
+    .nav-link.active { background:rgba(102,61,160,.1); color:var(--accent); text-decoration:none; }
+    .sidebar-footer { margin-top:auto; padding-top:16px; border-top:1px solid #e9ecef; font-size:13px; color:var(--muted); }
+    .main { flex:1; min-width:0; padding:28px 34px; max-width:1360px; width:100%; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; gap:16px; flex-wrap:wrap; }
+    h1 { margin:0; font-size:24px; font-weight:700; color:var(--text); }
+    h2 { margin:0 0 14px; font-size:17px; font-weight:700; color:var(--text); }
+    .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:24px; }
+    .split { display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); margin-bottom:24px; }
+    .grid > *, .split > * { min-width:0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:0.3rem; padding:20px; margin-bottom:20px; box-shadow:0 1px 2px rgba(33,37,41,.04); min-width:0; }
+    .table-wrap { width:100%; overflow-x:auto; }
+    .stat-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+    .stat-val { font-size:28px; font-weight:700; margin-top:6px; color:var(--text); }
+    .stat-sub { font-size:12px; color:var(--muted); margin-top:4px; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #e9ecef; vertical-align:top; }
+    th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; background:#f8f9fa; }
+    .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .badge-active, .badge-approved { background:rgba(0,191,138,.14); color:#008a64; }
+    .badge-pending, .badge-trial, .badge-pending_dns { background:rgba(253,104,29,.14); color:#b8450c; }
+    .badge-suspended, .badge-rejected, .badge-disabled, .badge-expired { background:rgba(209,24,94,.14); color:#a31148; }
+    .btn { display:inline-block; padding:8px 14px; border-radius:0.25rem; border:1px solid transparent; font-size:13px; font-weight:600; cursor:pointer; text-decoration:none; }
+    .btn-sm { padding:5px 10px; font-size:12px; }
+    .btn-primary { background:var(--accent); border-color:var(--accent); color:#ffffff; }
+    .btn-primary:hover { background:var(--accent-dark); border-color:var(--accent-dark); color:#ffffff; text-decoration:none; }
+    .btn-success { background:var(--green); border-color:var(--green); color:#ffffff; }
+    .btn-danger { background:var(--red); border-color:var(--red); color:#ffffff; }
+    .btn-warn { background:var(--amber); border-color:var(--amber); color:#ffffff; }
+    .btn-ghost { background:#ffffff; border-color:var(--border); color:var(--text); }
+    .btn-ghost:hover { border-color:var(--accent); color:var(--accent); text-decoration:none; }
+    .msg { padding:11px 15px; border-radius:0.25rem; margin-bottom:14px; font-size:14px; border:1px solid var(--border); background:#ffffff; }
+    .msg-success { border-color:#8ce9ce; background:#effcf7; color:#007353; }
+    .msg-warning { border-color:#fdbe9d; background:#fff6f0; color:#a33c09; }
+    .msg-danger, .msg-error { border-color:#f3a8c4; background:#fdf0f5; color:#960f43; }
+    input[type=text], input[type=email], input[type=password], input[type=number], select, textarea {
+      width:100%; padding:8px 11px; border-radius:0.25rem; border:1px solid #ced4da;
+      background:#ffffff; color:var(--text); font-size:14px; margin-top:4px;
+    }
+    input[type=checkbox] { width:auto !important; height:16px; width:16px !important; margin:0; cursor:pointer; accent-color:var(--accent); }
+    .form-check-inline-row { display:flex; align-items:center; gap:8px; padding-top:6px; }
+    .form-check-inline-row label { margin:0; cursor:pointer; }
+    .form-row { margin-bottom:14px; }
+    label { font-size:13px; font-weight:600; color:#495057; display:block; }
+    .help { font-size:12px; color:var(--muted); margin-top:3px; }
+    .inline { display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    code { background:#f8f9fa; border:1px solid #e9ecef; padding:2px 6px; border-radius:4px; font-size:12px; color:#663da0; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="{% static 'logo-32x32.png' %}" width="28" height="28" alt="Tabbycat Logo">
+      <div>
+        Tabbycat SaaS Admin
+        <span>Platform Control Plane</span>
+      </div>
+    </div>
+    <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'saas_admin:dashboard' %}">Analytics &amp; Overview</a>
+    <a class="nav-link {% if 'registration' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'saas_admin:registrations' %}">Org Registrations</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'organization_create' %}active{% endif %}" href="{% url 'saas_admin:organization_create' %}">Create Organization</a>
+    <a class="nav-link {% if request.resolver_match.url_name in 'organizations,organization_detail' %}active{% endif %}" href="{% url 'saas_admin:organizations' %}">Manage Organizations</a>
+    <a class="nav-link {% if 'database' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'saas_admin:databases' %}">DB Management</a>
+    <a class="nav-link {% if 'domain' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'saas_admin:domains' %}">Domain Management</a>
+    <a class="nav-link {% if 'plan' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'saas_admin:plans' %}">Subscription Plans</a>
+    <a class="nav-link {% if 'payment' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'saas_admin:payments' %}">Payment Approvals</a>
+    <a class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}" href="{% url 'saas_admin:settings' %}">Platform Settings</a>
+    <div class="sidebar-footer">
+      <div>Signed in as <strong>{{ request.user.username }}</strong></div>
+      <form method="post" action="{% url 'saas_admin:logout' %}" style="margin-top:10px;">
+        {% csrf_token %}
+        <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+      </form>
+    </div>
+  </aside>
+  <main class="main">
+    {% for message in messages %}
+      <div class="msg msg-{{ message.tags|default:'info' }}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

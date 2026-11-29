@@ -101,6 +101,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'saas.middleware.TenantMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     # User language preferences; must be after Session
     'django.middleware.locale.LocaleMiddleware',
@@ -166,6 +167,10 @@ INSTALLED_APPS = (
     'drf_spectacular',
     'django_better_admin_arrayfield',
     'push_notifications',
+    'saas',
+    'saas_billing',
+    'saas_admin',
+    'saas_client',
 )
 
 ROOT_URLCONF = 'urls'

@@ -1,0 +1,43 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Manage Organizations | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Manage Organizations</h1>
+  <a class="btn btn-primary" href="{% url 'saas_admin:organization_create' %}">+ Create Organization</a>
+</div>
+
+<div class="card">
+  <form method="get" class="inline" style="margin-bottom:16px;">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search name, slug, email..." style="width:260px;margin:0;">
+    <select name="status" style="width:180px;margin:0;">
+      <option value="">All statuses</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-ghost" type="submit">Filter</button>
+  </form>
+
+  <table>
+    <thead><tr><th>Organization</th><th>Primary Domain</th><th>Schema</th><th>Plan</th><th>Status</th><th>DB</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for org in organizations %}
+      <tr>
+        <td><a href="{% url 'saas_admin:organization_detail' org.id %}"><strong>{{ org.name }}</strong></a></td>
+        <td><code>{{ org.display_primary_domain }}</code></td>
+        <td><code>{{ org.schema_name }}</code></td>
+        <td>{{ org.subscription.plan.name|default:"None" }}</td>
+        <td><span class="badge badge-{{ org.status|lower }}">{{ org.get_status_display }}</span></td>
+        <td>{% if org.db_provisioned %}Provisioned{% else %}Not provisioned{% endif %}</td>
+        <td class="inline">
+          <a class="btn btn-ghost btn-sm" href="{% url 'saas_admin:organization_detail' org.id %}">Manage</a>
+          <a class="btn btn-ghost btn-sm" href="{% url 'saas_admin:database_inspect' org.id %}">DB</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="help">No organizations match your filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

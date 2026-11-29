@@ -1,0 +1,18 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Platform Settings | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Platform Settings &amp; Payment Accounts</h1></div>
+<div class="card" style="max-width:720px;">
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-row">
+        <label>{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Save Settings</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Client Portal | Tabbycat{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'logo-32x32.png' %}" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
+  <style>
+    :root {
+      --bg:#f8fafc; --nav:#ffffff; --card:#ffffff; --border:#dee2e6;
+      --text:#212529; --muted:#6c757d; --accent:#663da0; --accent-dark:#522f82;
+      --green:#00bf8a; --amber:#fd681d; --red:#d1185e;
+    }
+    * { box-sizing:border-box; }
+    body, h1, h2, h3, h4, h5, h6, .btn, button, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { color:var(--accent-dark); text-decoration:underline; }
+    .navbar { background:var(--nav); border-bottom:1px solid #e9ecef; padding:12px 28px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .brand { font-weight:700; font-size:17px; color:var(--text); display:inline-flex; align-items:center; gap:10px; }
+    .brand:hover { color:var(--accent); text-decoration:none; }
+    .nav-links { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+    .nav-links a { color:#495057; font-size:14px; font-weight:600; }
+    .nav-links a:hover, .nav-links a.active { color:var(--accent); text-decoration:none; }
+    .container { max-width:1120px; margin:28px auto; padding:0 20px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
+    h1 { margin:0; font-size:24px; font-weight:700; color:var(--text); }
+    h2 { margin:0 0 14px; font-size:18px; font-weight:700; color:var(--text); }
+    .grid { display:grid; gap:18px; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); margin-bottom:22px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:0.3rem; padding:20px; margin-bottom:20px; box-shadow:0 1px 2px rgba(33,37,41,.04); }
+    .btn { display:inline-block; padding:8px 15px; border-radius:0.25rem; border:1px solid transparent; font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; }
+    .btn-sm { padding:5px 11px; font-size:12px; }
+    .btn-primary { background:var(--accent); border-color:var(--accent); color:#ffffff; }
+    .btn-primary:hover { background:var(--accent-dark); border-color:var(--accent-dark); color:#ffffff; text-decoration:none; }
+    .btn-success { background:var(--green); border-color:var(--green); color:#ffffff; }
+    .btn-danger { background:var(--red); border-color:var(--red); color:#ffffff; }
+    .btn-ghost { background:#ffffff; border-color:var(--border); color:var(--text); }
+    .btn-ghost:hover { border-color:var(--accent); color:var(--accent); text-decoration:none; }
+    .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+    .badge-active, .badge-approved { background:rgba(0,191,138,.14); color:#008a64; }
+    .badge-pending, .badge-trial, .badge-pending_dns { background:rgba(253,104,29,.14); color:#b8450c; }
+    .badge-suspended, .badge-rejected, .badge-disabled, .badge-expired { background:rgba(209,24,94,.14); color:#a31148; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #e9ecef; vertical-align:top; }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; background:#f8f9fa; }
+    .msg { padding:12px 16px; border-radius:0.25rem; margin-bottom:16px; font-size:14px; border:1px solid var(--border); background:#ffffff; }
+    .msg-success { border-color:#8ce9ce; background:#effcf7; color:#007353; }
+    .msg-warning { border-color:#fdbe9d; background:#fff6f0; color:#a33c09; }
+    .msg-error, .msg-danger { border-color:#f3a8c4; background:#fdf0f5; color:#960f43; }
+    input, select, textarea { width:100%; padding:8px 11px; border-radius:0.25rem; border:1px solid #ced4da; background:#ffffff; color:var(--text); font-size:14px; margin-top:4px; }
+    label { font-size:13px; font-weight:600; color:#495057; display:block; }
+    .form-row { margin-bottom:14px; }
+    .help { font-size:13px; color:var(--muted); margin-top:4px; }
+    .inline { display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    code { background:#f8f9fa; border:1px solid #e9ecef; padding:2px 6px; border-radius:4px; font-size:12px; color:#663da0; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <a class="brand" href="{% url 'saas_client:dashboard' %}">
+      <img src="{% static 'logo-32x32.png' %}" width="28" height="28" alt="Tabbycat Logo">
+      <span>Tabbycat Client Portal</span>
+    </a>
+    <nav class="nav-links">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'saas_client:dashboard' %}">Overview</a>
+        <a href="{% url 'saas_client:subscription' %}">Subscription &amp; Billing</a>
+        <a href="{% url 'saas_client:domains' %}">Custom Domains</a>
+        <a href="{% url 'saas_client:redirect_tab' %}" class="btn btn-primary btn-sm" style="color:#fff;">Open Tab Site &rarr;</a>
+        <form method="post" action="{% url 'saas_client:logout' %}" style="display:inline;">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn-sm" type="submit">Log out ({{ request.user.username }})</button>
+        </form>
+      {% else %}
+        <a href="{% url 'saas_client:login' %}">Sign In</a>
+        <a href="{% url 'saas_client:register' %}" class="btn btn-primary btn-sm" style="color:#fff;">Register Organization</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="container">
+    {% for message in messages %}
+      <div class="msg msg-{{ message.tags|default:'info' }}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

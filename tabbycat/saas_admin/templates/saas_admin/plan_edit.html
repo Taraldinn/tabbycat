@@ -1,0 +1,37 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Edit Package | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Edit Package: {{ plan.name }}</h1>
+  <a class="btn btn-ghost" href="{% url 'saas_admin:plans' %}">Back to Packages</a>
+</div>
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="msg msg-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); margin-bottom:8px;">
+      {% for field in form %}
+        {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-row" style="display:flex;align-items:center;">
+            <div class="form-check-inline-row">
+              {{ field }}
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            </div>
+            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% else %}
+          <div class="form-row" data-field-name="{{ field.name }}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary" type="submit">Save Package</button>
+  </form>
+</div>
+{% endblock %}

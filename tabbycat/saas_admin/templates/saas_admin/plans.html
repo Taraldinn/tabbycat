@@ -1,0 +1,123 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Packages & Subscription Plans | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Packages &amp; Subscription Plans</h1>
+    <div class="help">Manage Present System (organization subscriptions) and Individual Tournament packages.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Existing Packages</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>System</th>
+          <th>Price</th>
+          <th>Quota</th>
+          <th>Name Lock / Expiry</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in plans %}
+        <tr>
+          <td><strong>{{ p.name }}</strong><br><span class="help">{{ p.slug }}</span></td>
+          <td>
+            {% if p.is_individual_package %}
+              <span class="badge badge-pending">Individual Tournament</span>
+            {% else %}
+              <span class="badge badge-active">Present System</span>
+            {% endif %}
+          </td>
+          <td>৳{{ p.price_bdt }}</td>
+          <td>
+            {% if p.is_individual_package %}
+              {{ p.tournaments_granted }} tournament(s)
+            {% else %}
+              {% if p.max_tournaments == 0 %}Unlimited{% else %}{{ p.max_tournaments }}{% endif %} / {{ p.billing_cycle_days }}d
+            {% endif %}
+          </td>
+          <td>{{ p.name_lock_days }}d lock · {{ p.auto_deactivate_days }}d exp</td>
+          <td>{% if p.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-disabled">Inactive</span>{% endif %}</td>
+          <td><a class="btn btn-ghost btn-sm" href="{% url 'saas_admin:plan_edit' p.id %}">Edit</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="help">No plans yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Create New Package / Plan</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="msg msg-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); margin-bottom:8px;">
+      {% for field in form %}
+        {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-row" style="display:flex;align-items:center;">
+            <div class="form-check-inline-row">
+              {{ field }}
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            </div>
+            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% else %}
+          <div class="form-row" data-field-name="{{ field.name }}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary" type="submit">Create Package</button>
+  </form>
+</div>
+
+<script>
+  (function () {
+    var nameInput = document.getElementById('id_name');
+    var slugInput = document.getElementById('id_slug');
+    var typeSelect = document.getElementById('id_package_type');
+    var maxTourneyRow = document.querySelector('[data-field-name="max_tournaments"]');
+    var grantedRow = document.querySelector('[data-field-name="tournaments_granted"]');
+    var slugEdited = slugInput && slugInput.value.trim().length > 0;
+
+    if (slugInput) {
+      slugInput.addEventListener('input', function () { slugEdited = true; });
+    }
+    if (nameInput && slugInput) {
+      nameInput.addEventListener('input', function () {
+        if (slugEdited) return;
+        slugInput.value = nameInput.value
+          .toLowerCase()
+          .trim()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 50);
+      });
+    }
+    function syncPackageFields() {
+      if (!typeSelect) return;
+      var isIndiv = typeSelect.value === 'INDIVIDUAL_TOURNAMENT';
+      if (maxTourneyRow) maxTourneyRow.style.display = isIndiv ? 'none' : '';
+      if (grantedRow) grantedRow.style.display = isIndiv ? '' : 'none';
+    }
+    if (typeSelect) {
+      typeSelect.addEventListener('change', syncPackageFields);
+      syncPackageFields();
+    }
+  })();
+</script>
+{% endblock %}

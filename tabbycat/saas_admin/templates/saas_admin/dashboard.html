@@ -1,0 +1,125 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Analytics & Overview | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Platform Analytics &amp; Overview</h1>
+    <div class="help">Registration mode: <strong>{{ config.get_registration_mode_display }}</strong></div>
+  </div>
+  <div class="inline">
+    <a class="btn btn-primary" href="{% url 'saas_admin:organization_create' %}">+ Create Organization</a>
+    <a class="btn btn-ghost" href="{% url 'saas_admin:databases' %}">DB Management</a>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="stat-label">Organizations</div>
+    <div class="stat-val">{{ total_orgs }}</div>
+    <div class="stat-sub">{{ active_orgs }} active · {{ pending_orgs }} pending · {{ suspended_orgs }} suspended</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Active Subscriptions</div>
+    <div class="stat-val">{{ active_subs }}</div>
+    <div class="stat-sub">{{ pending_payments }} payment(s) awaiting review</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Approved Revenue</div>
+    <div class="stat-val">৳{{ approved_revenue }}</div>
+    <div class="stat-sub">Verified bKash / Nagad / Rocket / Bank</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Isolated DB Footprint</div>
+    <div class="stat-val">{{ total_size_mb }} MB</div>
+    <div class="stat-sub">{{ total_tournaments }} tournament(s) · {{ total_teams }} team(s)</div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <h2>Pending Org Registrations</h2>
+    <table>
+      <thead><tr><th>Organization</th><th>Slug</th><th>Owner</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for org in pending_registrations %}
+        <tr>
+          <td><a href="{% url 'saas_admin:organization_detail' org.id %}">{{ org.name }}</a></td>
+          <td><code>{{ org.slug }}</code></td>
+          <td>{{ org.owner.username }}</td>
+          <td>
+            <form method="post" action="{% url 'saas_admin:approve_registration' org.id %}" class="inline">
+              {% csrf_token %}
+              <button class="btn btn-success btn-sm" type="submit">Approve &amp; Provision</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="help">No pending organization registrations.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Pending Manual Payments</h2>
+    <table>
+      <thead><tr><th>Organization</th><th>Method</th><th>Amount</th><th>TrxID</th></tr></thead>
+      <tbody>
+        {% for p in recent_payments %}
+        <tr>
+          <td>{{ p.organization.name }}</td>
+          <td>{{ p.get_payment_method_display }}</td>
+          <td>৳{{ p.amount_bdt }}</td>
+          <td><code>{{ p.transaction_id }}</code></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="help">No pending payments.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:12px;"><a href="{% url 'saas_admin:payments' %}">Open Payment Queue &rarr;</a></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Tenant Schema Usage Breakdown</h2>
+  <table>
+    <thead>
+      <tr><th>Organization</th><th>Schema</th><th>Status</th><th>Tournaments</th><th>Teams</th><th>Size</th></tr>
+    </thead>
+    <tbody>
+      {% for row in db_rows %}
+      <tr>
+        <td><a href="{% url 'saas_admin:organization_detail' row.org.id %}">{{ row.org.name }}</a></td>
+        <td><code>{{ row.org.schema_name }}</code></td>
+        <td><span class="badge badge-{{ row.org.status|lower }}">{{ row.org.get_status_display }}</span></td>
+        <td>{{ row.stats.tournament_count }}</td>
+        <td>{{ row.stats.team_count }}</td>
+        <td>{{ row.stats.size_mb }} MB</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="help">No tenant organizations created yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Recent Audit Activity</h2>
+  <table>
+    <thead><tr><th>Time</th><th>Action</th><th>Organization</th><th>Actor</th></tr></thead>
+    <tbody>
+      {% for log in recent_logs %}
+      <tr>
+        <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
+        <td><code>{{ log.action }}</code></td>
+        <td>{{ log.organization.name|default:"—" }}</td>
+        <td>{{ log.actor.username|default:"system" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="help">No audit events recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

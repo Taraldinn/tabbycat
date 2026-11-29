@@ -1,0 +1,49 @@
+import os
+
+# ==============================================================================
+# Multi-Tenant SaaS Configuration (Applied after environment-specific settings)
+# ==============================================================================
+
+TABBYCAT_BASE_DOMAIN = os.environ.get('TABBYCAT_BASE_DOMAIN', 'example.com').strip().lower()
+TENANT_BASE_DOMAIN = os.environ.get('TENANT_BASE_DOMAIN', TABBYCAT_BASE_DOMAIN).strip().lower()
+SAAS_ADMIN_SUBDOMAIN = os.environ.get('SAAS_ADMIN_SUBDOMAIN', 'admin').strip().lower()
+SAAS_CLIENT_SUBDOMAIN = os.environ.get('SAAS_CLIENT_SUBDOMAIN', 'client').strip().lower()
+
+# Allow wildcard subdomains & client custom domains
+ALLOWED_HOSTS = ['*']
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+
+CSRF_TRUSTED_ORIGINS = list(globals().get('CSRF_TRUSTED_ORIGINS', []))
+for _origin in (
+    f"https://*.{TABBYCAT_BASE_DOMAIN}",
+    f"http://*.{TABBYCAT_BASE_DOMAIN}",
+    f"https://*.{TENANT_BASE_DOMAIN}",
+    f"http://*.{TENANT_BASE_DOMAIN}",
+    "http://*.localhost:8000",
+    "http://localhost:8000",
+):
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
+
+DATABASE_ROUTERS = ['saas.db_router.TenantDatabaseRouter']
+
+# Ensure PostgreSQL connections use our schema-aware backend
+if 'DATABASES' in globals() and 'default' in DATABASES:
+    _engine = DATABASES['default'].get('ENGINE', '')
+    if 'postgresql' in _engine or _engine == 'saas.postgresql_backend':
+        DATABASES['default']['ENGINE'] = 'saas.postgresql_backend'
+
+# Isolate cache keys per tenant schema and persist sessions in DB + cache
+if 'CACHES' in globals() and 'default' in CACHES:
+    CACHES['default']['KEY_FUNCTION'] = 'saas.cache.make_tenant_cache_key'
+
+SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
+
+# Isolate Channels groups and propagate tenant context to background workers
+if 'CHANNEL_LAYERS' in globals() and 'default' in CHANNEL_LAYERS:
+    _backend = CHANNEL_LAYERS['default'].get('BACKEND', '')
+    if 'RedisChannelLayer' in _backend:
+        CHANNEL_LAYERS['default']['BACKEND'] = 'saas.channels.TenantRedisChannelLayer'
+    elif 'InMemoryChannelLayer' in _backend:
+        CHANNEL_LAYERS['default']['BACKEND'] = 'saas.channels.TenantInMemoryChannelLayer'

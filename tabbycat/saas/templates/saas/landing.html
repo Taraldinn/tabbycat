@@ -1,0 +1,199 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tabbycat | Multi-Tenant Debate Tabulation Platform</title>
+  <link rel="icon" type="image/png" href="{% static 'logo-32x32.png' %}" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
+  <style>
+    :root {
+      --tc-purple: #663da0;
+      --tc-purple-dark: #522f82;
+      --tc-green: #00bf8a;
+      --tc-bg: #f8fafc;
+      --tc-card: #ffffff;
+      --tc-border: #dee2e6;
+      --tc-text: #212529;
+      --tc-muted: #6c757d;
+    }
+    body, h1, h2, h3, h4, h5, h6, .btn, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+    body { background: var(--tc-bg); color: var(--tc-text); margin: 0; }
+    .saas-nav { background: #ffffff; border-bottom: 1px solid #e9ecef; padding: 0.75rem 0; }
+    .saas-nav .navbar-brand { font-weight: 700; color: var(--tc-text); display: inline-flex; align-items: center; gap: 10px; }
+    .hero-section { background: #ffffff; border-bottom: 1px solid #e9ecef; padding: 4.5rem 0 4rem; }
+    .hero-badge { display: inline-block; background: rgba(102, 61, 160, 0.1); color: var(--tc-purple); font-weight: 600; font-size: 0.85rem; padding: 0.35rem 0.85rem; border-radius: 999px; margin-bottom: 1rem; }
+    .hero-title { font-size: 2.5rem; font-weight: 700; line-height: 1.2; color: var(--tc-text); margin-bottom: 1rem; }
+    .hero-sub { font-size: 1.1rem; color: var(--tc-muted); max-width: 660px; margin-bottom: 1.75rem; line-height: 1.6; }
+    .btn-tc { background: var(--tc-purple); border-color: var(--tc-purple); color: #ffffff; font-weight: 600; }
+    .btn-tc:hover { background: var(--tc-purple-dark); border-color: var(--tc-purple-dark); color: #ffffff; }
+    .btn-tc-outline { background: #ffffff; border: 1px solid var(--tc-border); color: var(--tc-text); font-weight: 600; }
+    .btn-tc-outline:hover { border-color: var(--tc-purple); color: var(--tc-purple); }
+    .section-pad { padding: 3.5rem 0; }
+    .feature-card, .plan-card { background: var(--tc-card); border: 1px solid var(--tc-border); border-radius: 0.35rem; padding: 1.5rem; height: 100%; }
+    .feature-card h5, .plan-card h4 { font-weight: 700; margin-bottom: 0.5rem; }
+    .plan-price { font-size: 2rem; font-weight: 700; color: var(--tc-purple); margin: 0.75rem 0; }
+    .domain-pill { display: inline-block; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.25rem 0.6rem; font-family: monospace; font-size: 0.88rem; color: var(--tc-purple); }
+    .saas-footer { background: #ffffff; border-top: 1px solid #e9ecef; padding: 2rem 0; color: var(--tc-muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light saas-nav">
+    <div class="container">
+      <a class="navbar-brand" href="/">
+        <img src="{% static 'logo-32x32.png' %}" width="30" height="30" alt="Tabbycat Logo">
+        <span>Tabbycat</span>
+      </a>
+      <div class="ml-auto d-flex align-items-center" style="gap: 12px;">
+        <a class="nav-link text-dark font-weight-medium" href="#features">Features</a>
+        <a class="nav-link text-dark font-weight-medium" href="#pricing">Pricing</a>
+        <a class="btn btn-sm btn-tc-outline" href="{{ client_base }}/login/">Client Sign In</a>
+        <a class="btn btn-sm btn-tc" href="{{ client_base }}/register/">Create Organization</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero-section">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-lg-8">
+          <div class="hero-badge">Managed Tabbycat Cloud Hosting</div>
+          <h1 class="hero-title">Run Parliamentary Debate Tournaments with Zero Server Setup</h1>
+          <p class="hero-sub">
+            Get a dedicated, database-isolated Tabbycat workspace at
+            <span class="domain-pill">{your-org}.{{ tenant_base }}</span> or your own custom domain.
+            Every organization runs the authentic Tabbycat experience with full data, cache, and real-time draw isolation.
+          </p>
+          <div class="d-flex flex-wrap" style="gap: 12px;">
+            <a href="{{ client_base }}/register/" class="btn btn-tc btn-lg px-4">Register Organization</a>
+            <a href="{{ client_base }}/login/" class="btn btn-tc-outline btn-lg px-4">Client Portal</a>
+            <a href="#pricing" class="btn btn-link text-secondary font-weight-bold">View Plans &rarr;</a>
+          </div>
+        </div>
+        <div class="col-lg-4 mt-4 mt-lg-0">
+          <div class="feature-card">
+            <div class="text-uppercase text-muted small font-weight-bold mb-2">Platform Portals</div>
+            <ul class="list-unstyled mb-0" style="line-height: 2;">
+              <li><strong>Tab Workspace:</strong> <code>{org}.{{ tenant_base }}</code></li>
+              <li><strong>Client Portal:</strong> <a href="{{ client_base }}/"><code>client.{{ tenant_base }}</code></a></li>
+              <li><strong>DB Isolation:</strong> Dedicated PostgreSQL Schema</li>
+              <li><strong>Payments:</strong> bKash · Nagad · Rocket · Bank</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="section-pad">
+    <div class="container">
+      <div class="mb-4">
+        <h2 class="font-weight-bold">Why Host on Tabbycat Cloud</h2>
+        <p class="text-muted">Built directly on upstream Tabbycat with strict multi-tenant database isolation.</p>
+      </div>
+      <div class="row">
+        <div class="col-md-4 mb-4">
+          <div class="feature-card">
+            <h5>Authentic Core Experience</h5>
+            <p class="text-muted mb-0">
+              Your tab directors, adjudicators, and speakers see the exact standard Tabbycat interface, ballot entry, draw engine, and public standings.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="feature-card">
+            <h5>Strict Schema &amp; DB Isolation</h5>
+            <p class="text-muted mb-0">
+              Every debate society gets its own isolated PostgreSQL schema, isolated user accounts, isolated Redis cache keys, and isolated WebSocket channels.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4 mb-4">
+          <div class="feature-card">
+            <h5>Custom Domains &amp; Local Billing</h5>
+            <p class="text-muted mb-0">
+              Manage subscriptions via bKash, Nagad, Rocket, or Bank transfer in the Client Portal and connect your society's custom domain with ease.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="section-pad" style="background:#ffffff; border-top:1px solid #e9ecef;">
+    <div class="container">
+      <div class="mb-4">
+        <h2 class="font-weight-bold">Present System — Organization Subscriptions</h2>
+        <p class="text-muted">Ongoing organization plans for university debate clubs, nationals, and circuits.</p>
+      </div>
+      <div class="row">
+        {% for plan in plans %}
+        <div class="col-md-4 mb-4">
+          <div class="plan-card d-flex flex-column">
+            <h4>{{ plan.name }}</h4>
+            <p class="text-muted small">{{ plan.tagline }}</p>
+            <div class="plan-price">
+              {% if plan.price_bdt == 0 %}Free{% else %}৳{{ plan.price_bdt }}{% endif %}
+              <small class="text-muted font-weight-normal" style="font-size: 0.9rem;">/ {{ plan.billing_cycle_days }} days</small>
+            </div>
+            <ul class="list-unstyled text-muted mb-4" style="line-height: 1.9;">
+              <li>&bull; Tournaments: <strong>{% if plan.max_tournaments == 0 %}Unlimited{% else %}{{ plan.max_tournaments }}{% endif %}</strong></li>
+              <li>&bull; Teams / Tournament: <strong>{% if plan.max_teams_per_tournament == 0 %}Unlimited{% else %}{{ plan.max_teams_per_tournament }}{% endif %}</strong></li>
+              <li>&bull; Custom Domains: <strong>{{ plan.max_custom_domains }}</strong></li>
+              <li>&bull; Policy: <strong>{{ plan.name_lock_days }}d name lock · {{ plan.auto_deactivate_days }}d active</strong></li>
+            </ul>
+            <a href="{{ client_base }}/register/" class="btn btn-tc mt-auto">Get Started</a>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <div class="feature-card">
+            <p class="mb-0 text-muted">Plans are being configured. <a href="{{ client_base }}/register/">Register your organization</a> to get started.</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if individual_plans %}
+      <div class="mt-4 mb-4 pt-3 border-top">
+        <h2 class="font-weight-bold">Individual Tournament Packages</h2>
+        <p class="text-muted">Pay per tournament with a 3-month active lifecycle and 1-month name-change lock.</p>
+      </div>
+      <div class="row">
+        {% for plan in individual_plans %}
+        <div class="col-md-6 mb-4">
+          <div class="plan-card d-flex flex-column">
+            <h4>{{ plan.name }}</h4>
+            <p class="text-muted small">{{ plan.tagline }}</p>
+            <div class="plan-price">
+              ৳{{ plan.price_bdt }}
+              <small class="text-muted font-weight-normal" style="font-size: 0.9rem;">/ {{ plan.tournaments_granted }} tournament</small>
+            </div>
+            <ul class="list-unstyled text-muted mb-4" style="line-height: 1.9;">
+              <li>&bull; Teams / Tournament: <strong>{% if plan.max_teams_per_tournament == 0 %}Unlimited{% else %}{{ plan.max_teams_per_tournament }}{% endif %}</strong></li>
+              <li>&bull; Custom Domains: <strong>{{ plan.max_custom_domains }}</strong></li>
+              <li>&bull; Anti-Reuse Guard: <strong>Name locked after {{ plan.name_lock_days }} days · Deactivates after {{ plan.auto_deactivate_days }} days</strong></li>
+            </ul>
+            <a href="{{ client_base }}/register/" class="btn btn-tc mt-auto">Purchase Package</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <footer class="saas-footer">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center">
+      <div><strong>Tabbycat SaaS</strong> &middot; Multi-Tenant Debate Tabulation Platform</div>
+      <div class="d-flex" style="gap: 16px;">
+        <a href="{{ client_base }}/login/">Client Sign In</a>
+        <a href="{{ client_base }}/register/">Register Organization</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
