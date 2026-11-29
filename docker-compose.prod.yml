@@ -1,27 +1,78 @@
-# Docker-compose is a way to run multiple containers at once and connect them
-# This sets up and runs postgres, redis, honcho and the django worker as services
-# Reference: https://docs.docker.com/compose/compose-file/
-# Note that this file extends and overrides what is specified in docker-compose.yml
-
-# Initial setup with
-# $ docker compose -f docker-compose.yml -f docker-compose.prod.yml build
-
-# Can run management commands with
-# $ docker compose run web /code/manage.py whatever
-
-version: "3"
+# Standalone production Docker Compose configuration (used by Dokploy / production hosts)
+# Usage:
+#   docker compose -f docker-compose.prod.yml up -d --build
 
 services:
+  db:
+    image: postgres:18
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-tabbycat}
+      - POSTGRES_USER=${POSTGRES_USER:-tabbycat}
+      - POSTGRES_DB=${POSTGRES_DB:-tabbycat}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    restart: unless-stopped
+
+  redis:
+    image: redis:6
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
   web:
+    build: .
+    command:
+      [
+        "./bin/docker-wait.sh",
+        "--timeout=0",
+        "db:5432",
+        "--",
+        "./bin/docker-run-honcho.sh",
+      ]
+    depends_on:
+      - db
+      - redis
+    expose:
+      - "8000"
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - DEBUG=0
-      - DOCKER_REDIS=1
       - IN_DOCKER=1
+      - DISABLE_SENTRY=1
+      - DOCKER_REDIS=1
       - USING_NGINX=1
+    working_dir: /tcd
+    restart: unless-stopped
 
   worker:
+    build: .
+    command:
+      [
+        "./bin/docker-wait.sh",
+        "--timeout=0",
+        "web:8000",
+        "--",
+        "./bin/docker-run-worker.sh",
+      ]
+    depends_on:
+      - db
+      - redis
+    env_file:
+      - path: .env
+        required: false
     environment:
       - DEBUG=0
-      - DOCKER_REDIS=1
       - IN_DOCKER=1
+      - DISABLE_SENTRY=1
+      - DOCKER_REDIS=1
       - USING_NGINX=1
+    working_dir: /tcd
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redis_data:
