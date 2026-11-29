@@ -9,6 +9,9 @@ TENANT_BASE_DOMAIN = os.environ.get('TENANT_BASE_DOMAIN', TABBYCAT_BASE_DOMAIN).
 SAAS_ADMIN_SUBDOMAIN = os.environ.get('SAAS_ADMIN_SUBDOMAIN', 'admin').strip().lower()
 SAAS_CLIENT_SUBDOMAIN = os.environ.get('SAAS_CLIENT_SUBDOMAIN', 'client').strip().lower()
 
+if os.environ.get('DJANGO_SECRET_KEY'):
+    SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
+
 # Allow wildcard subdomains & client custom domains
 ALLOWED_HOSTS = ['*']
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
