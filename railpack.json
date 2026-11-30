@@ -15,6 +15,20 @@
   ],
   "steps": {
     "install": {
+      "inputs": [
+        {
+          "step": "packages:mise"
+        },
+        {
+          "local": true,
+          "include": [
+            "Pipfile",
+            "Pipfile.lock",
+            "package.json",
+            "package-lock.json"
+          ]
+        }
+      ],
       "commands": [
         "pip install --upgrade pip",
         "pip install pipenv",
@@ -23,6 +37,14 @@
       ]
     },
     "build": {
+      "inputs": [
+        {
+          "step": "install"
+        },
+        {
+          "local": true
+        }
+      ],
       "commands": [
         "npm run build",
         "python ./tabbycat/manage.py collectstatic --noinput -v 0"
