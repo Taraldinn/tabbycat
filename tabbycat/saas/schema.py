@@ -143,6 +143,7 @@ def provision_tenant_schema(
 
     username = (admin_username or organization.initial_admin_username or 'admin').strip()
     email = (admin_email or organization.contact_email or '').strip()
+    pending_password_hash = getattr(organization, 'initial_admin_password_hash', '') or ''
 
     with schema_context(organization.schema_name, tenant=organization):
         from django.contrib.auth import get_user_model
@@ -158,9 +159,16 @@ def provision_tenant_schema(
             )
             if admin_password:
                 user.set_password(admin_password)
+            elif pending_password_hash:
+                user.password = pending_password_hash
             else:
                 user.set_unusable_password()
             user.save()
+
+    if pending_password_hash:
+        with public_schema_context():
+            organization.initial_admin_password_hash = ''
+            organization.save(update_fields=['initial_admin_password_hash', 'updated_at'])
 
 
 def reset_tenant_admin_password(organization, username: str, new_password: str) -> bool:

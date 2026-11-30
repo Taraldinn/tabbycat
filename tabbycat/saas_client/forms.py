@@ -86,3 +86,17 @@ class ManualPaymentForm(forms.Form):
     sender_number = forms.CharField(max_length=40, label='Sender Wallet / Account Number')
     transaction_id = forms.CharField(max_length=100, label='Transaction ID (TrxID)')
     notes = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), required=False, label='Additional Note (Optional)')
+
+
+class ClientResetTabPasswordForm(forms.Form):
+    username = forms.CharField(max_length=150, initial='admin', label='Tab Site Admin Username')
+    new_password = forms.CharField(widget=forms.PasswordInput, min_length=6, label='New Password')
+    confirm_password = forms.CharField(widget=forms.PasswordInput, min_length=6, label='Confirm New Password')
+
+    def clean(self):
+        cleaned = super().clean()
+        pw1 = cleaned.get('new_password')
+        pw2 = cleaned.get('confirm_password')
+        if pw1 and pw2 and pw1 != pw2:
+            raise forms.ValidationError("New password and confirmation do not match.")
+        return cleaned

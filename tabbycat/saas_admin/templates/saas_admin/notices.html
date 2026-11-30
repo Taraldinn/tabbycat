@@ -1,0 +1,74 @@
+{% extends "saas_admin/base.html" %}
+{% block title %}Notices & Bulk Email | Tabbycat SaaS Admin{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h1>Notices &amp; Bulk Email</h1>
+    <p class="page-subtitle">Send announcements or maintenance notices to organization owners and contacts.</p>
+  </div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2>Compose Notice</h2>
+        <p>Sent individually to each unique organization owner/contact email via global SMTP.</p>
+      </div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="msg msg-error">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <div class="form-row" data-field-name="{{ field.name }}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Send Bulk Notice</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2>Recent Sent Notices</h2>
+        <p>Audit history of bulk notices dispatched from the admin panel.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Subject</th><th>Audience</th><th>Recipients</th><th>By</th></tr></thead>
+        <tbody>
+          {% for log in recent_notices %}
+          <tr>
+            <td>{{ log.created_at|date:"Y-m-d H:i" }}</td>
+            <td><strong>{{ log.details.subject|default:"—" }}</strong></td>
+            <td><code>{{ log.details.audience|default:"ALL" }}</code></td>
+            <td>{{ log.details.recipient_count|default:0 }}</td>
+            <td>{{ log.actor.username|default:"admin" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="help">No bulk notices sent yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const audienceEl = document.getElementById('id_audience');
+    const orgRow = document.querySelector('[data-field-name="organizations"]');
+    if (!audienceEl || !orgRow) return;
+    function syncVisibility() {
+      orgRow.style.display = audienceEl.value === 'SELECTED' ? '' : 'none';
+    }
+    audienceEl.addEventListener('change', syncVisibility);
+    syncVisibility();
+  })();
+</script>
+{% endblock %}

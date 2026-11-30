@@ -39,6 +39,28 @@
     .plan-price { font-size: 2rem; font-weight: 700; color: var(--tc-purple); margin: 0.75rem 0; }
     .domain-pill { display: inline-block; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.25rem 0.6rem; font-family: monospace; font-size: 0.88rem; color: var(--tc-purple); }
     .saas-footer { background: #ffffff; border-top: 1px solid #e9ecef; padding: 2rem 0; color: var(--tc-muted); font-size: 0.9rem; }
+    .landing-nav-toggle {
+      display: none; align-items: center; justify-content: center; width: 38px; height: 38px;
+      border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; cursor: pointer;
+    }
+    .landing-nav-links { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+    @media (max-width: 768px) {
+      .landing-nav-toggle { display: inline-flex; }
+      .landing-nav-links {
+        display: none; width: 100%; flex-direction: column; align-items: stretch;
+        gap: 8px; padding-top: 12px; margin-top: 10px; border-top: 1px solid #e2e8f0;
+      }
+      .landing-nav-links.open { display: flex; }
+      .landing-nav-links .nav-link { padding: 6px 4px; }
+      .landing-nav-links .btn { width: 100%; text-align: center; }
+      .hero-section { padding: 2.5rem 0 2.25rem; }
+      .hero-title { font-size: 1.75rem; }
+      .hero-sub { font-size: 1rem; }
+      .section-pad { padding: 2.25rem 0; }
+    }
+    @media (max-width: 576px) {
+      .hero-cta-group .btn { width: 100%; text-align: center; }
+    }
   </style>
 </head>
 <body>
@@ -48,7 +70,10 @@
         <img src="{% static 'bengaltab-icon.svg' %}" width="46" height="46" alt="Bengal Tab Logo" style="margin:-6px 0; display:block;">
         <span>Bengal Tab</span>
       </a>
-      <div class="ml-auto d-flex align-items-center" style="gap: 12px;">
+      <button class="landing-nav-toggle" type="button" id="landing-nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="landing-nav-links" id="landing-nav-drawer">
         <a class="nav-link text-dark font-weight-medium" href="#features">Features</a>
         <a class="nav-link text-dark font-weight-medium" href="#pricing">Pricing</a>
         <a class="btn btn-sm btn-tc-outline" href="{{ client_base }}/login/">Client Sign In</a>
@@ -56,6 +81,17 @@
       </div>
     </div>
   </nav>
+  <script>
+    (function () {
+      var btn = document.getElementById('landing-nav-toggle');
+      var drawer = document.getElementById('landing-nav-drawer');
+      if (!btn || !drawer) return;
+      btn.addEventListener('click', function () {
+        var open = drawer.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    })();
+  </script>
 
   <section class="hero-section">
     <div class="container">
@@ -68,7 +104,7 @@
             <span class="domain-pill">{your-org}.{{ tenant_base }}</span> or your own custom domain.
             Every organization runs the authentic Tabbycat experience with full data, cache, and real-time draw isolation.
           </p>
-          <div class="d-flex flex-wrap" style="gap: 12px;">
+          <div class="d-flex flex-wrap hero-cta-group" style="gap: 12px;">
             <a href="{{ client_base }}/register/" class="btn btn-tc btn-lg px-4">Register Organization</a>
             <a href="{{ client_base }}/login/" class="btn btn-tc-outline btn-lg px-4">Client Portal</a>
             <a href="#pricing" class="btn btn-link text-secondary font-weight-bold">View Plans &rarr;</a>

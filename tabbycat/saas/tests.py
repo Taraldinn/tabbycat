@@ -475,6 +475,54 @@ class PortalRoutingAndWorkflowTests(SaaSBaseTransactionTestCase):
         self.assertFalse(created_org.db_provisioned)
         self.assertFalse(schema_exists(created_org.schema_name))
 
+    def test_approval_mode_preserves_registration_tenant_admin_password(self):
+        # Register in default APPROVAL_REQUIRED mode with a tenant admin password
+        reg_resp = self.client.post(
+            '/register/',
+            {
+                'username': 'approval_owner',
+                'email': 'approval@example.com',
+                'password': 'ownerpass123',
+                'organization_name': 'Approval PW Club',
+                'organization_slug': 'approvalpw',
+                'tenant_admin_username': 'tabadmin',
+                'tenant_admin_password': 'tabpassword123',
+            },
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(reg_resp.status_code, 302)
+        org = Organization.objects.get(slug='approvalpw')
+        self._created_schemas.append(org.schema_name)
+        self.assertEqual(org.status, Organization.Status.PENDING)
+        self.assertNotEqual(org.initial_admin_password_hash, '')
+        self.assertNotEqual(org.initial_admin_password_hash, 'tabpassword123')
+
+        # Admin approves without entering an override password
+        self.client.logout()
+        self.client.post(
+            '/login/',
+            {'username': 'saasadmin', 'password': 'adminpassword'},
+            HTTP_HOST='admin.example.com',
+        )
+        approve_resp = self.client.post(
+            f'/registrations/{org.id}/approve/',
+            {},
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(approve_resp.status_code, 302)
+        org.refresh_from_db()
+        self.assertTrue(org.db_provisioned)
+        self.assertEqual(org.initial_admin_password_hash, '')
+
+        # Client can log into the tabsite using the password chosen at registration
+        self.client.logout()
+        tenant_login = self.client.post(
+            '/accounts/login/',
+            {'username': 'tabadmin', 'password': 'tabpassword123'},
+            HTTP_HOST='approvalpw.example.com',
+        )
+        self.assertEqual(tenant_login.status_code, 302)
+
     def test_localhost_vs_production_domain_and_scheme_resolution(self):
         puds = self.create_provisioned_org('PUDS', 'puds', self.client_user, plan=self.pro_plan)
 
@@ -1103,6 +1151,44 @@ class SlugAvailabilityAndFormsTestCase(SaaSBaseTransactionTestCase):
         self.assertFalse(schema_exists(org.schema_name))
         self.assertTrue(SaaSAuditLog.objects.filter(action='org.deleted', details__slug='deleteme').exists())
 
+    def test_client_reset_tab_site_password(self):
+        from unittest.mock import patch
+        from saas.models import SaaSAuditLog
+
+        org = Organization.objects.create(
+            name='Reset Pass Org',
+            slug='resetpass',
+            owner=self.owner,
+            status=Organization.Status.ACTIVE,
+            db_provisioned=True,
+            initial_admin_username='tabadmin',
+        )
+        self.client.force_login(self.owner)
+
+        with patch('saas.limits.get_tenant_tournament_count', return_value=0):
+            dash = self.client.get('/', HTTP_HOST='client.example.com')
+        self.assertContains(dash, 'Tab Site Admin Credentials')
+
+        with patch('saas_client.views.reset_tenant_admin_password', return_value=True) as mock_reset:
+            resp = self.client.post(
+                '/reset-tab-password/',
+                {
+                    'username': 'tabadmin',
+                    'new_password': 'newsecretpassword',
+                    'confirm_password': 'newsecretpassword',
+                },
+                HTTP_HOST='client.example.com',
+            )
+        self.assertEqual(resp.status_code, 302)
+        mock_reset.assert_called_once_with(org, username='tabadmin', new_password='newsecretpassword')
+        self.assertTrue(
+            SaaSAuditLog.objects.filter(
+                organization=org,
+                action='db.tenant_admin_reset',
+                details__username='tabadmin',
+            ).exists()
+        )
+
 
 @override_settings(
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
@@ -1327,5 +1413,49 @@ class SaaSTransactionalEmailsTestCase(SaaSBaseTransactionTestCase):
         with patch('django.core.mail.EmailMultiAlternatives.send', side_effect=RuntimeError('SMTP down')):
             sent = send_registration_approved_email(org)
         self.assertEqual(sent, 0)
+
+    def test_admin_bulk_notice_email_sending(self):
+        from django.core import mail
+        from saas.models import SaaSAuditLog
+
+        owner2 = User.objects.create_user(username='owner2', email='owner2@example.com', password='pw2')
+        org1 = Organization.objects.create(
+            name='Active Org',
+            slug='activeorg',
+            owner=self.owner,
+            contact_email='contact1@example.com',
+            status=Organization.Status.ACTIVE,
+        )
+        org2 = Organization.objects.create(
+            name='Pending Org',
+            slug='pendingorg',
+            owner=owner2,
+            contact_email='contact2@example.com',
+            status=Organization.Status.PENDING,
+        )
+
+        self.client.force_login(self.admin)
+        mail.outbox.clear()
+        resp = self.client.post(
+            '/notices/',
+            {
+                'audience': 'ACTIVE',
+                'subject': 'Scheduled Maintenance',
+                'message': 'Platform upgrade at 2 AM UTC.',
+            },
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(resp.status_code, 302)
+        # Only active org1 recipients (owner@example.com, contact1@example.com) receive individual emails
+        sent_to = sorted(m.to[0] for m in mail.outbox)
+        self.assertEqual(sent_to, ['contact1@example.com', 'owner@example.com'])
+        self.assertTrue(all(m.subject == 'Scheduled Maintenance' for m in mail.outbox))
+        self.assertTrue(
+            SaaSAuditLog.objects.filter(
+                action='platform.bulk_notice_sent',
+                details__subject='Scheduled Maintenance',
+                details__recipient_count=2,
+            ).exists()
+        )
 
 

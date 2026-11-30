@@ -175,3 +175,39 @@ class TestSMTPForm(forms.Form):
 class ResetTenantAdminPasswordForm(forms.Form):
     username = forms.CharField(max_length=150, initial='admin')
     new_password = forms.CharField(widget=forms.PasswordInput, min_length=6)
+
+
+class AdminNoticeForm(forms.Form):
+    AUDIENCE_ALL = 'ALL'
+    AUDIENCE_ACTIVE = 'ACTIVE'
+    AUDIENCE_PENDING = 'PENDING'
+    AUDIENCE_SUSPENDED = 'SUSPENDED'
+    AUDIENCE_SELECTED = 'SELECTED'
+
+    AUDIENCE_CHOICES = [
+        (AUDIENCE_ALL, 'All Organizations'),
+        (AUDIENCE_ACTIVE, 'Active Organizations Only'),
+        (AUDIENCE_PENDING, 'Pending Organizations Only'),
+        (AUDIENCE_SUSPENDED, 'Suspended Organizations Only'),
+        (AUDIENCE_SELECTED, 'Selected Organizations'),
+    ]
+
+    audience = forms.ChoiceField(choices=AUDIENCE_CHOICES, initial=AUDIENCE_ALL, label='Target Audience')
+    organizations = forms.ModelMultipleChoiceField(
+        queryset=Organization.objects.order_by('name'),
+        required=False,
+        label='Select Organizations',
+        help_text='Used when Target Audience is "Selected Organizations". Hold Ctrl/Cmd to select multiple.',
+        widget=forms.SelectMultiple(attrs={'size': '6'}),
+    )
+    subject = forms.CharField(max_length=200, label='Email Subject')
+    message = forms.CharField(
+        widget=forms.Textarea(attrs={'rows': 6, 'placeholder': 'Write your notice or announcement...'}),
+        label='Notice Message',
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('audience') == self.AUDIENCE_SELECTED and not cleaned.get('organizations'):
+            raise forms.ValidationError("Please select at least one organization when targeting Selected Organizations.")
+        return cleaned

@@ -327,3 +327,31 @@ def send_tenant_password_reset_email(org, username: str, request=None) -> int:
         'subject': subject,
     }
     return _send_saas_email(subject, recipients, 'tenant_password_reset.html', context)
+
+
+def send_admin_bulk_notice_email(organizations, subject: str, message: str, request=None) -> int:
+    """Send an administrative notice / bulk email to unique organization owner & contact emails."""
+    config = get_global_smtp_config()
+    brand = _get_brand_context(config)
+    urls = _get_urls(request=request, org=None)
+
+    raw_recipients: List[str] = []
+    for org in organizations:
+        raw_recipients.extend(_get_org_recipients(org))
+    recipients = _dedupe_emails(raw_recipients)
+    if not recipients:
+        return 0
+
+    clean_subject = (subject or '').strip()
+    clean_message = (message or '').strip()
+    context = {
+        **brand,
+        **urls,
+        'notice_subject': clean_subject,
+        'notice_message': clean_message,
+        'subject': clean_subject,
+    }
+    sent_count = 0
+    for recipient in recipients:
+        sent_count += _send_saas_email(clean_subject, [recipient], 'admin_notice.html', context)
+    return sent_count

@@ -9,6 +9,7 @@ _client_patterns = [
     path('', views.dashboard, name='dashboard'),
     path('organizations/new/', views.create_additional_organization, name='create_org'),
     path('redirect-tab/', views.redirect_tab_site, name='redirect_tab'),
+    path('reset-tab-password/', views.reset_tab_password, name='reset_tab_password'),
     path('subscription/', views.subscription_overview, name='subscription'),
     path('subscription/checkout/<int:plan_id>/', views.subscription_checkout, name='checkout'),
     path('domains/', views.domain_list, name='domains'),

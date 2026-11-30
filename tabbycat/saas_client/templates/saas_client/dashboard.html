@@ -90,5 +90,26 @@
       </table>
     </div>
   </div>
+
+  {% if org.status == 'ACTIVE' and org.db_provisioned and reset_form %}
+  <div class="card" style="max-width:600px;">
+    <div class="card-header">
+      <div>
+        <h2>Tab Site Admin Credentials</h2>
+        <p>Change or reset the administrator password for your Tabbycat workspace (<code>{{ primary_domain }}</code>).</p>
+      </div>
+    </div>
+    <form method="post" action="{% url 'saas_client:reset_tab_password' %}">
+      {% csrf_token %}
+      {% for field in reset_form %}
+      <div class="form-row">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+      </div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Update Tab Site Password</button>
+    </form>
+  </div>
+  {% endif %}
 {% endif %}
 {% endblock %}

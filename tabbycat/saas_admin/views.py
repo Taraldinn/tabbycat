@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.hashers import make_password
 from django.db.models import Q, Sum
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -7,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from saas.emails import (
+    send_admin_bulk_notice_email,
     send_organization_status_email,
     send_payment_reviewed_email,
     send_registration_approved_email,
@@ -40,6 +42,7 @@ from saas_billing.models import (
 from .decorators import saas_owner_required
 from .forms import (
     AddDomainForm,
+    AdminNoticeForm,
     CreateOrganizationForm,
     OrganizationEditForm,
     PlatformConfigForm,
@@ -301,6 +304,8 @@ def organization_create(request):
                     email=form.cleaned_data['contact_email'],
                     password=form.cleaned_data['new_owner_password'],
                 )
+            provision_now = bool(form.cleaned_data.get('provision_now'))
+            tenant_admin_password = form.cleaned_data.get('tenant_admin_password') or ''
             org = Organization.objects.create(
                 name=form.cleaned_data['name'],
                 slug=form.cleaned_data['slug'],
@@ -308,6 +313,7 @@ def organization_create(request):
                 contact_email=form.cleaned_data['contact_email'],
                 status=Organization.Status.ACTIVE,
                 initial_admin_username=form.cleaned_data['tenant_admin_username'],
+                initial_admin_password_hash='' if provision_now or not tenant_admin_password else make_password(tenant_admin_password),
                 notes=form.cleaned_data.get('notes', ''),
                 approved_at=timezone.now(),
                 approved_by=request.user,
@@ -406,8 +412,16 @@ def organization_status_action(request, org_id):
         messages.warning(request, f"Suspended '{org.name}'.")
     elif action == 'activate':
         org.status = Organization.Status.ACTIVE
-        org.save(update_fields=['status', 'updated_at'])
+        org.approved_at = org.approved_at or timezone.now()
+        org.approved_by = org.approved_by or request.user
+        org.save(update_fields=['status', 'approved_at', 'approved_by', 'updated_at'])
         org.ensure_system_domain()
+        if not org.db_provisioned:
+            provision_tenant_schema(
+                org,
+                admin_username=org.initial_admin_username or 'admin',
+                admin_email=org.contact_email,
+            )
         SaaSAuditLog.objects.create(actor=request.user, organization=org, action='org.activated')
         send_organization_status_email(org, action='activate', request=request)
         messages.success(request, f"Activated '{org.name}'.")
@@ -823,3 +837,57 @@ def reveal_smtp_password(request):
         'has_password': bool(config.smtp_password),
         'smtp_password': config.smtp_password or '',
     })
+
+
+@saas_owner_required
+def notice_center(request):
+    if request.method == 'POST':
+        form = AdminNoticeForm(request.POST)
+        if form.is_valid():
+            audience = form.cleaned_data['audience']
+            if audience == AdminNoticeForm.AUDIENCE_SELECTED:
+                orgs = list(form.cleaned_data['organizations'].select_related('owner'))
+            elif audience == AdminNoticeForm.AUDIENCE_ACTIVE:
+                orgs = list(Organization.objects.select_related('owner').filter(status=Organization.Status.ACTIVE))
+            elif audience == AdminNoticeForm.AUDIENCE_PENDING:
+                orgs = list(Organization.objects.select_related('owner').filter(status=Organization.Status.PENDING))
+            elif audience == AdminNoticeForm.AUDIENCE_SUSPENDED:
+                orgs = list(Organization.objects.select_related('owner').filter(status=Organization.Status.SUSPENDED))
+            else:
+                orgs = list(Organization.objects.select_related('owner').all())
+
+            sent_count = send_admin_bulk_notice_email(
+                orgs,
+                subject=form.cleaned_data['subject'],
+                message=form.cleaned_data['message'],
+                request=request,
+            )
+            SaaSAuditLog.objects.create(
+                actor=request.user,
+                action='platform.bulk_notice_sent',
+                details={
+                    'audience': audience,
+                    'org_count': len(orgs),
+                    'recipient_count': sent_count,
+                    'subject': form.cleaned_data['subject'],
+                },
+            )
+            if sent_count:
+                messages.success(request, f"Dispatched notice '{form.cleaned_data['subject']}' to {sent_count} recipient(s).")
+            else:
+                messages.warning(request, "No valid recipient email addresses found for the selected audience.")
+            return redirect('saas_admin:notices')
+    else:
+        form = AdminNoticeForm()
+
+    recent_notices = SaaSAuditLog.objects.select_related('actor').filter(
+        action='platform.bulk_notice_sent'
+    )[:15]
+    return render(
+        request,
+        'saas_admin/notices.html',
+        {
+            'form': form,
+            'recent_notices': recent_notices,
+        },
+    )

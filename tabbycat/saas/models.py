@@ -55,6 +55,7 @@ class Organization(models.Model):
     db_provisioned = models.BooleanField(default=False)
     last_migrated_at = models.DateTimeField(null=True, blank=True)
     initial_admin_username = models.CharField(max_length=150, default='admin')
+    initial_admin_password_hash = models.CharField(max_length=128, blank=True, default='', editable=False)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

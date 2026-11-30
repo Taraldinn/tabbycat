@@ -30,6 +30,7 @@ _admin_patterns = [
     path('plans/<int:plan_id>/edit/', views.plan_edit, name='plan_edit'),
     path('payments/', views.payment_list, name='payments'),
     path('payments/<int:payment_id>/review/', views.payment_review, name='payment_review'),
+    path('notices/', views.notice_center, name='notices'),
     path('settings/', views.platform_settings, name='settings'),
     path('settings/reveal-smtp-password/', views.reveal_smtp_password, name='reveal_smtp_password'),
     path('api/check-slug/', views.check_slug_availability, name='check_slug'),

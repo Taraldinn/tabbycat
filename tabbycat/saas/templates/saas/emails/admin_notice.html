@@ -1,0 +1,10 @@
+{% extends "saas/emails/base.html" %}
+{% block content %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#0f172a;">{{ notice_subject }}</h1>
+<div style="margin:0 0 18px; color:#334155; font-size:15px; line-height:1.6;">
+  {{ notice_message|linebreaksbr }}
+</div>
+<p style="margin:18px 0 0;">
+  <a href="{{ client_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">Open Client Portal</a>
+</p>
+{% endblock %}

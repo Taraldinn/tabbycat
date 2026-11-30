@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.hashers import make_password
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,10 +15,11 @@ from saas.emails import (
     send_admin_new_registration_email,
     send_payment_submitted_email,
     send_registration_welcome_email,
+    send_tenant_password_reset_email,
 )
 from saas.limits import get_tenant_usage
 from saas.models import Organization, OrganizationDomain, PlatformConfig, SaaSAuditLog
-from saas.schema import provision_tenant_schema
+from saas.schema import provision_tenant_schema, reset_tenant_admin_password
 from saas.urls_helper import (
     build_org_url,
     get_domain_context,
@@ -33,7 +35,13 @@ from saas_billing.models import (
 )
 
 from .decorators import client_login_required
-from .forms import ClientRegistrationForm, CreateAdditionalOrgForm, CustomDomainForm, ManualPaymentForm
+from .forms import (
+    ClientRegistrationForm,
+    ClientResetTabPasswordForm,
+    CreateAdditionalOrgForm,
+    CustomDomainForm,
+    ManualPaymentForm,
+)
 
 User = get_user_model()
 
@@ -65,6 +73,7 @@ def _provision_new_org(user, name, slug, email, tenant_admin_username, tenant_ad
         contact_email=email,
         status=Organization.Status.ACTIVE if is_instant else Organization.Status.PENDING,
         initial_admin_username=tenant_admin_username,
+        initial_admin_password_hash='' if is_instant or not tenant_admin_password else make_password(tenant_admin_password),
         approved_at=timezone.now() if is_instant else None,
     )
     if is_instant:
@@ -180,6 +189,7 @@ def dashboard(request):
         'recent_payments': recent_payments,
         'domains': domains,
         'tournament_records': tournament_records,
+        'reset_form': ClientResetTabPasswordForm(initial={'username': org.initial_admin_username or 'admin'}) if org else None,
     })
 
 
@@ -220,6 +230,43 @@ def redirect_tab_site(request):
         messages.warning(request, f"'{org.name}' is currently {org.get_status_display()} and cannot be opened yet.")
         return redirect('saas_client:dashboard')
     return HttpResponseRedirect(_build_tenant_url(request, org))
+
+
+@client_login_required
+@require_POST
+def reset_tab_password(request):
+    org, _orgs = _get_active_client_org(request)
+    if org is None:
+        return redirect('saas_client:create_org')
+    if org.status != Organization.Status.ACTIVE or not org.db_provisioned:
+        messages.warning(request, f"'{org.name}' must be active and provisioned before resetting its Tab Site password.")
+        return redirect('saas_client:dashboard')
+
+    form = ClientResetTabPasswordForm(request.POST)
+    if form.is_valid():
+        username = form.cleaned_data['username'].strip()
+        ok = reset_tenant_admin_password(
+            org,
+            username=username,
+            new_password=form.cleaned_data['new_password'],
+        )
+        if ok:
+            SaaSAuditLog.objects.create(
+                actor=request.user,
+                organization=org,
+                action='db.tenant_admin_reset',
+                details={'username': username, 'source': 'client_portal'},
+            )
+            send_tenant_password_reset_email(org, username=username, request=request)
+            messages.success(request, f"Tab Site admin password updated for user '{username}' on {org.name}.")
+        else:
+            messages.error(request, "Tenant database is not provisioned yet.")
+    else:
+        error_msg = '; '.join(
+            f"{err}" for errs in form.errors.values() for err in errs
+        ) or "Invalid password reset input."
+        messages.error(request, error_msg)
+    return redirect('saas_client:dashboard')
 
 
 @client_login_required
