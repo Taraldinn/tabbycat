@@ -35,6 +35,7 @@ _admin_patterns = [
 ]
 
 urlpatterns = [
+    path('i18n/', include('django.conf.urls.i18n')),
     path('', include((_admin_patterns, 'saas_admin'), namespace='saas_admin')),
 ]
 

@@ -19,6 +19,7 @@ _client_patterns = [
 ]
 
 urlpatterns = [
+    path('i18n/', include('django.conf.urls.i18n')),
     path('', include((_client_patterns, 'saas_client'), namespace='saas_client')),
 ]
 

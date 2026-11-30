@@ -1,9 +1,10 @@
-from django.urls import path
+from django.urls import include, path
 
 from . import landing_views
 from .views_api import check_slug_availability
 
 urlpatterns = [
+    path('i18n/', include('django.conf.urls.i18n')),
     path('', landing_views.landing_page, name='saas-landing'),
     path('api/check-slug/', check_slug_availability, name='saas-check-slug'),
 ]
