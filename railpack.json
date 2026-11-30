@@ -42,7 +42,10 @@
           "step": "install"
         },
         {
-          "local": true
+          "local": true,
+          "include": [
+            "."
+          ]
         }
       ],
       "commands": [
