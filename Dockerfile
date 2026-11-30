@@ -2,7 +2,7 @@
 # run the application specified. docker-compose does not use this.
 
 # Grab a python image
-FROM python:3.11
+FROM python:3.15
 SHELL ["/bin/bash", "--login", "-c"]
 
 # Just needed for all things python (note this is setting an env variable)
@@ -27,7 +27,7 @@ RUN git config --global url."https://".insteadOf git://
 # Install our node/python requirements
 RUN pip install --upgrade pip
 RUN pip install pipenv
-RUN pipenv install --system --deploy
+RUN pipenv install --system --skip-lock
 RUN npm ci
 
 # Compile all the static files
