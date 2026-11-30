@@ -12,16 +12,20 @@ services:
   db:
     image: postgres:18
     environment:
-      - POSTGRES_PASSWORD=tabbycat
-      - POSTGRES_USER=tabbycat
-      - POSTGRES_DB=tabbycat
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-tabbycat}
+      - POSTGRES_USER=${POSTGRES_USER:-tabbycat}
+      - POSTGRES_DB=${POSTGRES_DB:-tabbycat}
     volumes:
       - pgdata:/var/lib/postgresql
+    ports:
+      - "5432:5432"
 
   redis:
     image: redis:6
     volumes:
       - redis_data:/data
+    ports:
+      - "6379:6379"
 
   web:
     build: .
