@@ -6,10 +6,16 @@
     <h1>Tenant Database Management</h1>
     <p class="page-subtitle">Each organization runs in its own isolated PostgreSQL schema (<code>tenant_&lt;slug&gt;</code>).</p>
   </div>
-  <form method="post" action="{% url 'saas_admin:database_migrate_all' %}">
-    {% csrf_token %}
-    <button class="btn btn-primary" type="submit">Migrate All Provisioned Schemas</button>
-  </form>
+  <div class="inline">
+    <form method="post" action="{% url 'saas_admin:database_backup' %}">
+      {% csrf_token %}
+      <button class="btn btn-secondary" type="submit">Run Backup Now</button>
+    </form>
+    <form method="post" action="{% url 'saas_admin:database_migrate_all' %}">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">Migrate All Provisioned Schemas</button>
+    </form>
+  </div>
 </div>
 
 <div class="card">
@@ -47,6 +53,47 @@
         </tr>
         {% empty %}
         <tr><td colspan="8" class="help">No tenant schemas found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>Database Backups</h2>
+      <p>
+        Automatic &amp; manual compressed PostgreSQL dumps (retention: <strong>{{ backup_retention_days }} days</strong>).
+      </p>
+    </div>
+    {% if s3_backup_enabled %}
+      <span class="badge badge-active">Cloudflare R2 / S3</span>
+    {% else %}
+      <span class="badge badge-pending">Local Storage Fallback</span>
+    {% endif %}
+  </div>
+  {% if backup_error %}
+    <div class="msg msg-error">Could not list backups: {{ backup_error }}</div>
+  {% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Backup File</th><th>Storage</th><th>Size</th><th>Created (UTC)</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for b in backups %}
+        <tr>
+          <td><code>{{ b.filename }}</code></td>
+          <td>{% if b.storage == 'r2' %}<span class="badge badge-active">R2 / S3</span>{% else %}<span class="badge badge-pending">Local</span>{% endif %}</td>
+          <td>{{ b.size_mb }} MB</td>
+          <td>{{ b.created_at|date:"Y-m-d H:i:s" }}</td>
+          <td>
+            <a class="btn btn-ghost btn-sm" href="{% url 'saas_admin:database_backup_download' b.filename %}">Download</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="help">No backups found yet. Click <strong>Run Backup Now</strong> to create one.</td></tr>
         {% endfor %}
       </tbody>
     </table>

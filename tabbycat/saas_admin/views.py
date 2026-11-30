@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.db.models import Q, Sum
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -367,12 +368,67 @@ def organization_status_action(request, org_id):
 
 @saas_owner_required
 def database_management(request):
+    from saas.backup import get_retention_days, is_s3_backup_enabled, list_database_backups
+
     orgs = Organization.objects.select_related('owner').all()
     db_rows = []
     for org in orgs:
         stats = get_schema_stats(org.schema_name)
         db_rows.append({'org': org, 'stats': stats})
-    return render(request, 'saas_admin/databases.html', {'db_rows': db_rows})
+
+    backups = []
+    backup_error = ''
+    try:
+        backups = list_database_backups(limit=25)
+    except Exception as exc:
+        backup_error = str(exc)
+
+    return render(
+        request,
+        'saas_admin/databases.html',
+        {
+            'db_rows': db_rows,
+            'backups': backups,
+            'backup_error': backup_error,
+            's3_backup_enabled': is_s3_backup_enabled(),
+            'backup_retention_days': get_retention_days(),
+        },
+    )
+
+
+@saas_owner_required
+@require_POST
+def database_backup(request):
+    from saas.backup import run_database_backup
+
+    try:
+        result = run_database_backup()
+        SaaSAuditLog.objects.create(
+            actor=request.user,
+            action='database.backup_created',
+            metadata={'filename': result['filename'], 'storage': result['storage'], 'size_mb': result['size_mb']},
+        )
+        messages.success(
+            request,
+            f"Backup '{result['filename']}' ({result['size_mb']} MB) uploaded to {result['storage'].upper()}.",
+        )
+    except Exception as exc:
+        messages.error(request, f"Backup failed: {exc}")
+    return redirect('saas_admin:databases')
+
+
+@saas_owner_required
+def database_backup_download(request, filename):
+    from saas.backup import get_backup_download
+
+    try:
+        info = get_backup_download(filename)
+    except (ValueError, FileNotFoundError) as exc:
+        raise Http404(str(exc)) from exc
+
+    if info['storage'] == 'r2':
+        return redirect(info['url'])
+    return FileResponse(open(info['path'], 'rb'), as_attachment=True, filename=filename)
 
 
 @saas_owner_required
@@ -647,5 +703,25 @@ def platform_settings(request):
     return render(
         request,
         'saas_admin/settings.html',
-        {'form': form, 'test_form': test_form, 'config': config},
+        {
+            'form': form,
+            'test_form': test_form,
+            'config': config,
+            'smtp_password_set': bool(config.smtp_password),
+        },
     )
+
+
+@saas_owner_required
+@require_POST
+def reveal_smtp_password(request):
+    admin_password = request.POST.get('admin_password', '')
+    if not admin_password or not request.user.check_password(admin_password):
+        return JsonResponse({'ok': False, 'error': 'Incorrect account password.'}, status=403)
+    config = PlatformConfig.get_solo()
+    SaaSAuditLog.objects.create(actor=request.user, action='platform.smtp_password_revealed')
+    return JsonResponse({
+        'ok': True,
+        'has_password': bool(config.smtp_password),
+        'smtp_password': config.smtp_password or '',
+    })

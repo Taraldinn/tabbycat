@@ -15,6 +15,8 @@ _admin_patterns = [
     path('organizations/<int:org_id>/', views.organization_detail, name='organization_detail'),
     path('organizations/<int:org_id>/action/', views.organization_status_action, name='organization_action'),
     path('databases/', views.database_management, name='databases'),
+    path('databases/backup/', views.database_backup, name='database_backup'),
+    path('databases/backup/<str:filename>/download/', views.database_backup_download, name='database_backup_download'),
     path('databases/migrate-all/', views.database_migrate_all, name='database_migrate_all'),
     path('databases/<int:org_id>/provision/', views.database_provision, name='database_provision'),
     path('databases/<int:org_id>/migrate/', views.database_migrate, name='database_migrate'),
@@ -28,6 +30,7 @@ _admin_patterns = [
     path('payments/', views.payment_list, name='payments'),
     path('payments/<int:payment_id>/review/', views.payment_review, name='payment_review'),
     path('settings/', views.platform_settings, name='settings'),
+    path('settings/reveal-smtp-password/', views.reveal_smtp_password, name='reveal_smtp_password'),
     path('api/check-slug/', views.check_slug_availability, name='check_slug'),
 ]
 

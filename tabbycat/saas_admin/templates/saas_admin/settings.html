@@ -58,6 +58,18 @@
     padding-top: 4px;
   }
   .settings-actions .btn-primary { padding: 10px 22px; font-size: 14px; }
+  .secret-input-wrap { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .secret-input-wrap input { margin-top: 0; flex: 1 1 auto; }
+  .secret-input-wrap .btn { flex-shrink: 0; min-height: 42px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 420px; background: #ffffff; border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.16);
+  }
 </style>
 
 <div class="topbar">
@@ -72,8 +84,11 @@
 <div class="settings-layout">
   <form method="post" novalidate>
     {% csrf_token %}
-    {% if form.non_field_errors %}
-      <div class="msg msg-error">{{ form.non_field_errors }}</div>
+    {% if form.errors %}
+      <div class="msg msg-error">
+        <strong>Could not save settings.</strong> Please fix the highlighted field(s) below.
+        {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+      </div>
     {% endif %}
 
     <div class="card">
@@ -191,8 +206,28 @@
           {% if form.smtp_username.errors %}<div class="field-errors">{{ form.smtp_username.errors }}</div>{% endif %}
         </div>
         <div class="form-row">
-          <label for="{{ form.smtp_password.id_for_label }}">{{ form.smtp_password.label }}</label>
-          {{ form.smtp_password }}
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <label for="{{ form.smtp_password.id_for_label }}" style="margin:0;">{{ form.smtp_password.label }}</label>
+            {% if smtp_password_set %}
+              <span class="badge badge-active">Saved</span>
+            {% else %}
+              <span class="badge badge-pending">Not set</span>
+            {% endif %}
+          </div>
+          <div class="secret-input-wrap">
+            {{ form.smtp_password }}
+            {% if smtp_password_set %}
+              <button class="btn btn-secondary btn-sm" type="button" id="smtp-reveal-btn">Reveal</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="smtp-copy-btn" style="display:none;">Copy</button>
+            {% endif %}
+          </div>
+          <div class="help">
+            {% if smtp_password_set %}
+              Stored securely. Leave blank to keep the existing password, or click <strong>Reveal</strong> to verify your account password and view it.
+            {% else %}
+              Enter your SMTP password and click Save Settings.
+            {% endif %}
+          </div>
           {% if form.smtp_password.errors %}<div class="field-errors">{{ form.smtp_password.errors }}</div>{% endif %}
         </div>
         <div class="form-row settings-span-2">
@@ -341,4 +376,126 @@
     </form>
   </div>
 </div>
+
+<div class="modal-backdrop" id="smtp-verify-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="smtp-verify-title">
+    <h2 id="smtp-verify-title" style="margin:0 0 6px;">Verify Your Identity</h2>
+    <p class="muted" style="margin:0 0 16px; font-size:13.5px;">
+      Enter your SaaS Admin account password (<strong>{{ request.user.username }}</strong>) to reveal the saved SMTP password.
+    </p>
+    <div class="msg msg-error" id="smtp-verify-error" style="display:none; margin-bottom:14px;"></div>
+    <form id="smtp-verify-form">
+      <div class="form-row">
+        <label for="smtp-admin-password">Account Password</label>
+        <input id="smtp-admin-password" type="password" autocomplete="current-password" placeholder="Enter your admin password" required>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button class="btn btn-ghost" type="button" id="smtp-verify-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit" id="smtp-verify-submit">Verify &amp; Reveal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var revealBtn = document.getElementById('smtp-reveal-btn');
+    var copyBtn = document.getElementById('smtp-copy-btn');
+    var smtpInput = document.getElementById('id_smtp_password');
+    var modal = document.getElementById('smtp-verify-modal');
+    var verifyForm = document.getElementById('smtp-verify-form');
+    var adminPwInput = document.getElementById('smtp-admin-password');
+    var cancelBtn = document.getElementById('smtp-verify-cancel');
+    var submitBtn = document.getElementById('smtp-verify-submit');
+    var errBox = document.getElementById('smtp-verify-error');
+    var revealed = false;
+
+    if (!revealBtn || !smtpInput || !modal) return;
+
+    function openModal() {
+      errBox.style.display = 'none';
+      errBox.textContent = '';
+      adminPwInput.value = '';
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      setTimeout(function () { adminPwInput.focus(); }, 20);
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      adminPwInput.value = '';
+    }
+
+    revealBtn.addEventListener('click', function () {
+      if (revealed) {
+        smtpInput.type = 'password';
+        smtpInput.value = '';
+        revealBtn.textContent = 'Reveal';
+        if (copyBtn) copyBtn.style.display = 'none';
+        revealed = false;
+      } else {
+        openModal();
+      }
+    });
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        if (!smtpInput.value) return;
+        navigator.clipboard.writeText(smtpInput.value).then(function () {
+          copyBtn.textContent = 'Copied';
+          setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1600);
+        });
+      });
+    }
+
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+
+    verifyForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      errBox.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Verifying...';
+
+      var csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+      var body = new URLSearchParams();
+      body.append('admin_password', adminPwInput.value);
+
+      fetch('{% url "saas_admin:reveal_smtp_password" %}', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfInput ? csrfInput.value : '',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: body.toString(),
+      })
+        .then(function (res) { return res.json().then(function (data) { return { status: res.status, data: data }; }); })
+        .then(function (result) {
+          if (!result.data.ok) {
+            errBox.textContent = result.data.error || 'Verification failed.';
+            errBox.style.display = 'block';
+            adminPwInput.focus();
+            return;
+          }
+          smtpInput.type = 'text';
+          smtpInput.value = result.data.smtp_password || '';
+          revealBtn.textContent = 'Hide';
+          if (copyBtn) copyBtn.style.display = result.data.smtp_password ? 'inline-flex' : 'none';
+          revealed = true;
+          closeModal();
+        })
+        .catch(function () {
+          errBox.textContent = 'Network error while verifying password.';
+          errBox.style.display = 'block';
+        })
+        .finally(function () {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Verify & Reveal';
+        });
+    });
+  })();
+</script>
 {% endblock %}

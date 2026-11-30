@@ -10,3 +10,6 @@ wsgi: gunicorn wsgi:application --config './config/gunicorn.conf'
 
 # ASGI server handles the asychronous routes (websockets)
 asgi: python ./tabbycat/run-asgi.py
+
+# Scheduled database backups (uploads to Cloudflare R2 / S3 when configured)
+backup: bash ./bin/docker-run-backup-scheduler.sh

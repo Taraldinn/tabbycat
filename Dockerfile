@@ -13,7 +13,7 @@ ENV PIP_ROOT_USER_ACTION=ignore
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
 # Setup OS packages, nvm, and Python packaging tools (cached unless base image changes)
-RUN apt-get update && apt-get install -y --no-install-recommends curl nginx && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends curl nginx postgresql-client && rm -rf /var/lib/apt/lists/* \
     && curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash \
     && git config --global url."https://".insteadOf git:// \
     && pip install --no-cache-dir --upgrade pip pipenv

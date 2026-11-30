@@ -79,3 +79,64 @@ if os.environ.get('EMAIL_HOST'):
 if os.environ.get('DEFAULT_FROM_EMAIL'):
     DEFAULT_FROM_EMAIL = os.environ['DEFAULT_FROM_EMAIL'].strip()
     SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL).strip()
+
+# ==============================================================================
+# Cloudflare R2 / S3-Compatible Object Storage (Static Files & Media / Images)
+# ==============================================================================
+_s3_bucket = (os.environ.get('R2_BUCKET_NAME') or os.environ.get('AWS_STORAGE_BUCKET_NAME') or '').strip()
+_s3_endpoint = (os.environ.get('R2_ENDPOINT_URL') or os.environ.get('AWS_S3_ENDPOINT_URL') or '').strip()
+_s3_access_key = (os.environ.get('R2_ACCESS_KEY_ID') or os.environ.get('AWS_ACCESS_KEY_ID') or '').strip()
+_s3_secret_key = (os.environ.get('R2_SECRET_ACCESS_KEY') or os.environ.get('AWS_SECRET_ACCESS_KEY') or '').strip()
+_s3_region = (os.environ.get('R2_REGION') or os.environ.get('AWS_S3_REGION_NAME') or 'auto').strip()
+_s3_custom_domain = (
+    (os.environ.get('R2_PUBLIC_DOMAIN') or os.environ.get('AWS_S3_CUSTOM_DOMAIN') or '')
+    .strip()
+    .removeprefix('https://')
+    .removeprefix('http://')
+    .rstrip('/')
+)
+_s3_media_location = os.environ.get('R2_MEDIA_LOCATION', 'media').strip('/') or 'media'
+_s3_static_location = os.environ.get('R2_STATIC_LOCATION', 'static').strip('/') or 'static'
+_s3_serve_static = os.environ.get('R2_SERVE_STATIC', 'true').strip().lower() in ('1', 'true', 'yes')
+
+if _s3_bucket and _s3_access_key and _s3_secret_key:
+    AWS_STORAGE_BUCKET_NAME = _s3_bucket
+    AWS_ACCESS_KEY_ID = _s3_access_key
+    AWS_SECRET_ACCESS_KEY = _s3_secret_key
+    AWS_S3_REGION_NAME = _s3_region
+    AWS_S3_SIGNATURE_VERSION = 's3v4'
+    AWS_DEFAULT_ACL = None
+    AWS_QUERYSTRING_AUTH = not bool(_s3_custom_domain)
+
+    if _s3_endpoint:
+        AWS_S3_ENDPOINT_URL = _s3_endpoint
+        AWS_S3_ADDRESSING_STYLE = os.environ.get('AWS_S3_ADDRESSING_STYLE', 'path')
+    if _s3_custom_domain:
+        AWS_S3_CUSTOM_DOMAIN = _s3_custom_domain
+        MEDIA_URL = f'https://{_s3_custom_domain}/{_s3_media_location}/'
+
+    _current_storages = dict(globals().get('STORAGES', {}))
+    _current_storages['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'location': _s3_media_location,
+            'file_overwrite': False,
+            'querystring_auth': not bool(_s3_custom_domain),
+        },
+    }
+    if _s3_serve_static:
+        _current_storages['staticfiles'] = {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                'location': _s3_static_location,
+                'file_overwrite': True,
+                'querystring_auth': False,
+                'object_parameters': {
+                    'CacheControl': 'max-age=31536000, public, immutable',
+                },
+            },
+        }
+        if _s3_custom_domain:
+            STATIC_URL = f'https://{_s3_custom_domain}/{_s3_static_location}/'
+
+    STORAGES = _current_storages
