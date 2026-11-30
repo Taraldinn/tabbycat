@@ -23,3 +23,4 @@ urlpatterns = [
 ]
 
 handler404 = 'saas.error_views.page_not_found'
+handler500 = 'saas.error_views.server_error'
