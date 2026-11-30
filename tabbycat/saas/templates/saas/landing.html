@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bengal Tab | Multi-Tenant Debate Tabulation Platform</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'bengaltab-icon.svg' %}">
   <link rel="icon" type="image/png" href="{% static 'bengaltab-icon-32x32.png' %}" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,21 +12,21 @@
   <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
   <style>
     :root {
-      --tc-purple: #663da0;
-      --tc-purple-dark: #522f82;
-      --tc-green: #00bf8a;
+      --tc-purple: #0f172a;
+      --tc-purple-dark: #1e293b;
+      --tc-green: #059669;
       --tc-bg: #f8fafc;
       --tc-card: #ffffff;
-      --tc-border: #dee2e6;
-      --tc-text: #212529;
-      --tc-muted: #6c757d;
+      --tc-border: #e2e8f0;
+      --tc-text: #0f172a;
+      --tc-muted: #64748b;
     }
     body, h1, h2, h3, h4, h5, h6, .btn, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
     body { background: var(--tc-bg); color: var(--tc-text); margin: 0; }
-    .saas-nav { background: #ffffff; border-bottom: 1px solid #e9ecef; padding: 0.75rem 0; }
+    .saas-nav { background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0.75rem 0; }
     .saas-nav .navbar-brand { font-weight: 700; color: var(--tc-text); display: inline-flex; align-items: center; gap: 10px; }
-    .hero-section { background: #ffffff; border-bottom: 1px solid #e9ecef; padding: 4.5rem 0 4rem; }
-    .hero-badge { display: inline-block; background: rgba(102, 61, 160, 0.1); color: var(--tc-purple); font-weight: 600; font-size: 0.85rem; padding: 0.35rem 0.85rem; border-radius: 999px; margin-bottom: 1rem; }
+    .hero-section { background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 4.5rem 0 4rem; }
+    .hero-badge { display: inline-block; background: rgba(15, 23, 42, 0.08); color: var(--tc-purple); font-weight: 600; font-size: 0.85rem; padding: 0.35rem 0.85rem; border-radius: 999px; margin-bottom: 1rem; }
     .hero-title { font-size: 2.5rem; font-weight: 700; line-height: 1.2; color: var(--tc-text); margin-bottom: 1rem; }
     .hero-sub { font-size: 1.1rem; color: var(--tc-muted); max-width: 660px; margin-bottom: 1.75rem; line-height: 1.6; }
     .btn-tc { background: var(--tc-purple); border-color: var(--tc-purple); color: #ffffff; font-weight: 600; }
@@ -44,7 +45,7 @@
   <nav class="navbar navbar-expand-lg navbar-light saas-nav">
     <div class="container">
       <a class="navbar-brand" href="/">
-        <img src="{% static 'bengaltab-icon.png' %}" width="34" height="34" alt="Bengal Tab Logo">
+        <img src="{% static 'bengaltab-icon.svg' %}" width="34" height="34" alt="Bengal Tab Logo">
         <span>Bengal Tab</span>
       </a>
       <div class="ml-auto d-flex align-items-center" style="gap: 12px;">

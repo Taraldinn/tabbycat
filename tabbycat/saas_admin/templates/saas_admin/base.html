@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SaaS Admin | Bengal Tab{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'bengaltab-icon.svg' %}">
   <link rel="icon" type="image/png" href="{% static 'bengaltab-icon-32x32.png' %}" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +15,7 @@
       --bg:#f8fafc; --sidebar:#ffffff; --card:#ffffff; --card-alt:#f1f5f9;
       --border:#e2e8f0; --border-strong:#cbd5e1;
       --text:#0f172a; --text-secondary:#334155; --muted:#64748b;
-      --accent:#663da0; --accent-dark:#522f82; --accent-soft:rgba(102,61,160,.10); --accent-ring:rgba(102,61,160,.16);
+      --accent:#0f172a; --accent-dark:#1e293b; --accent-soft:rgba(15,23,42,.08); --accent-ring:rgba(15,23,42,.15);
       --green:#059669; --amber:#ea580c; --red:#e11d48;
     }
     * { box-sizing:border-box; }
@@ -127,7 +128,7 @@
       background-repeat:no-repeat; background-position:right 13px center; background-size:16px 16px;
     }
     select:focus {
-      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23663da0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     }
     input::placeholder, textarea::placeholder { color:#94a3b8; }
     input[type=text]:hover:not(:disabled):not(:focus),
@@ -174,7 +175,7 @@
     }
     .form-check-inline-row:hover { border-color:var(--border-strong); background:var(--card-alt); }
     .form-check-inline-row:has(input[type=checkbox]:checked) {
-      border-color:rgba(102,61,160,.4); background:rgba(102,61,160,.05);
+      border-color:rgba(15,23,42,.35); background:rgba(15,23,42,.04);
     }
     .form-check-inline-row input[type=checkbox] {
       width:40px !important; height:22px; margin-top:1px; border:none; border-radius:999px;
@@ -226,7 +227,7 @@
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <img src="{% static 'bengaltab-icon.png' %}" width="30" height="30" alt="Bengal Tab Logo">
+      <img src="{% static 'bengaltab-icon.svg' %}" width="30" height="30" alt="Bengal Tab Logo">
       <div>
         Bengal Tab Admin
         <span>Platform Control Plane</span>
