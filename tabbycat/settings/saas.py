@@ -99,7 +99,7 @@ _s3_custom_domain = (
 )
 _s3_media_location = os.environ.get('R2_MEDIA_LOCATION', 'media').strip('/') or 'media'
 _s3_static_location = os.environ.get('R2_STATIC_LOCATION', 'static').strip('/') or 'static'
-_s3_serve_static = os.environ.get('R2_SERVE_STATIC', 'true').strip().lower() in ('1', 'true', 'yes')
+_s3_serve_static = os.environ.get('R2_SERVE_STATIC', 'false').strip().lower() in ('1', 'true', 'yes')
 
 if _s3_bucket and _s3_access_key and _s3_secret_key:
     AWS_STORAGE_BUCKET_NAME = _s3_bucket
