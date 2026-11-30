@@ -4,7 +4,7 @@
 <div class="topbar">
   <div>
     <h1>Organization Registration Queue</h1>
-    <div class="help">Current signup policy: <strong>{{ config.get_registration_mode_display }}</strong></div>
+    <p class="page-subtitle">Current signup policy: <strong>{{ config.get_registration_mode_display }}</strong></p>
   </div>
   <form method="post" action="{% url 'saas_admin:toggle_registration_mode' %}">
     {% csrf_token %}
@@ -15,53 +15,69 @@
 </div>
 
 <div class="card">
-  <h2>Pending Review</h2>
-  <table>
-    <thead><tr><th>Organization</th><th>Subdomain</th><th>Owner</th><th>Email</th><th>Submitted</th><th>Actions</th></tr></thead>
-    <tbody>
-      {% for org in pending_orgs %}
-      <tr>
-        <td><strong>{{ org.name }}</strong></td>
-        <td><code>{{ org.display_default_domain }}</code></td>
-        <td>{{ org.owner.username }}</td>
-        <td>{{ org.contact_email }}</td>
-        <td>{{ org.created_at|date:"Y-m-d H:i" }}</td>
-        <td class="inline">
-          <form method="post" action="{% url 'saas_admin:approve_registration' org.id %}" class="inline">
-            {% csrf_token %}
-            <input type="password" name="tenant_admin_password" placeholder="Optional tab password" style="width:160px;margin:0;">
-            <button class="btn btn-success btn-sm" type="submit">Approve &amp; Provision</button>
-          </form>
-          <form method="post" action="{% url 'saas_admin:reject_registration' org.id %}" class="inline">
-            {% csrf_token %}
-            <button class="btn btn-danger btn-sm" type="submit">Reject</button>
-          </form>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="help">No registrations waiting for approval.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="card-header">
+    <div>
+      <h2>Pending Review</h2>
+      <p>Approve to provision an isolated schema and notify the organization owner.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Organization</th><th>Subdomain</th><th>Owner</th><th>Email</th><th>Submitted</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for org in pending_orgs %}
+        <tr>
+          <td><strong>{{ org.name }}</strong></td>
+          <td><code>{{ org.display_default_domain }}</code></td>
+          <td>{{ org.owner.username }}</td>
+          <td>{{ org.contact_email }}</td>
+          <td>{{ org.created_at|date:"Y-m-d H:i" }}</td>
+          <td>
+            <div class="inline">
+              <form method="post" action="{% url 'saas_admin:approve_registration' org.id %}" class="inline">
+                {% csrf_token %}
+                <input type="password" name="tenant_admin_password" placeholder="Optional tab password" style="width:165px; min-height:34px; padding:6px 10px; margin:0;">
+                <button class="btn btn-success btn-sm" type="submit">Approve &amp; Provision</button>
+              </form>
+              <form method="post" action="{% url 'saas_admin:reject_registration' org.id %}" class="inline">
+                {% csrf_token %}
+                <button class="btn btn-danger btn-sm" type="submit">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="help">No registrations waiting for approval.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <div class="card">
-  <h2>Recently Processed</h2>
-  <table>
-    <thead><tr><th>Organization</th><th>Slug</th><th>Status</th><th>Approved By</th><th>Updated</th></tr></thead>
-    <tbody>
-      {% for org in reviewed_orgs %}
-      <tr>
-        <td><a href="{% url 'saas_admin:organization_detail' org.id %}">{{ org.name }}</a></td>
-        <td><code>{{ org.slug }}</code></td>
-        <td><span class="badge badge-{{ org.status|lower }}">{{ org.get_status_display }}</span></td>
-        <td>{{ org.approved_by.username|default:"—" }}</td>
-        <td>{{ org.updated_at|date:"Y-m-d H:i" }}</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="5" class="help">No processed organizations yet.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="card-header">
+    <div>
+      <h2>Recently Processed</h2>
+      <p>Latest approved or rejected organization signups.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Organization</th><th>Slug</th><th>Status</th><th>Approved By</th><th>Updated</th></tr></thead>
+      <tbody>
+        {% for org in reviewed_orgs %}
+        <tr>
+          <td><a href="{% url 'saas_admin:organization_detail' org.id %}"><strong>{{ org.name }}</strong></a></td>
+          <td><code>{{ org.slug }}</code></td>
+          <td><span class="badge badge-{{ org.status|lower }}">{{ org.get_status_display }}</span></td>
+          <td>{{ org.approved_by.username|default:"—" }}</td>
+          <td>{{ org.updated_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="help">No processed organizations yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

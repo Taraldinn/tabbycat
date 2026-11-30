@@ -1,39 +1,63 @@
 {% extends "saas_client/base.html" %}
 {% block title %}Register Organization | Tabbycat Client Portal{% endblock %}
 {% block content %}
-<div class="card" style="max-width:640px;margin:20px auto;">
-  <h1>Register Your Organization</h1>
-  <p class="help" style="margin-bottom:18px;">
-    Create your isolated Tabbycat workspace.
-    {% if config.registration_mode == 'INSTANT_TRIAL' %}
-      Instant trial provisioning is active — your tab site starts immediately.
-    {% else %}
-      Registrations are reviewed by the platform administrator before activation.
-    {% endif %}
-  </p>
+<div class="card" style="max-width:740px; margin:24px auto; padding:28px 30px;">
+  <div class="card-header">
+    <div>
+      <h1>Register Your Organization</h1>
+      <p>
+        Create your isolated Tabbycat workspace.
+        {% if config.registration_mode == 'INSTANT_TRIAL' %}
+          Instant trial provisioning is active — your tab site starts immediately.
+        {% else %}
+          Registrations are reviewed by the platform administrator before activation.
+        {% endif %}
+      </p>
+    </div>
+  </div>
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="msg msg-error">{{ form.non_field_errors }}</div>{% endif %}
-    {% for field in form %}
-      <div class="form-row">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {% if field.name == 'organization_slug' or field.name == 'slug' %}
-          <div class="slug-input-group">
-            {{ field }}
-            <span class="slug-addon">.{{ tenant_base }}</span>
+    <div class="form-grid-2">
+      {% for field in form %}
+        {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-row form-span-2" style="margin-bottom:0;">
+            <div class="form-check-inline-row">
+              {{ field }}
+              <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+              </div>
+            </div>
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
-          <div class="slug-feedback" id="slug-feedback"></div>
-          <div class="slug-preview" id="slug-preview">
-            Your Tabbycat site will live at: <code>{{ saas_scheme }}://{{ field.value|default:'your-subdomain' }}.{{ tenant_base }}</code>
+        {% elif field.name == 'organization_slug' or field.name == 'slug' %}
+          <div class="form-row form-span-2" style="margin-bottom:0;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="slug-input-group">
+              {{ field }}
+              <span class="slug-addon">.{{ tenant_base }}</span>
+            </div>
+            <div class="slug-feedback" id="slug-feedback"></div>
+            <div class="slug-preview" id="slug-preview">
+              Your Tabbycat site will live at: <code>{{ saas_scheme }}://{{ field.value|default:'your-subdomain' }}.{{ tenant_base }}</code>
+            </div>
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
         {% else %}
-          {{ field }}
+          <div class="form-row" style="margin-bottom:0;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+          </div>
         {% endif %}
-        {% if field.help_text and field.name != 'organization_slug' and field.name != 'slug' %}<div class="help">{{ field.help_text }}</div>{% endif %}
-        {% if field.errors %}<div class="msg msg-error" style="margin-top:6px;">{{ field.errors }}</div>{% endif %}
-      </div>
-    {% endfor %}
-    <button class="btn btn-primary" type="submit">Register Organization</button>
+      {% endfor %}
+    </div>
+    <div style="margin-top:22px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <span class="help" style="margin:0;">Already have an account? <a href="{% url 'saas_client:login' %}">Sign in</a></span>
+      <button class="btn btn-primary" type="submit">Register Organization</button>
+    </div>
   </form>
 </div>
 {% url 'saas_client:check_slug' as client_check_url %}

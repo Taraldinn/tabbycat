@@ -2,33 +2,60 @@
 {% block title %}Manual Payment Checkout | Tabbycat Client Portal{% endblock %}
 {% block content %}
 <div class="topbar">
-  <h1>Pay for {{ plan.name }} — ৳{{ plan.price_bdt }}</h1>
+  <div>
+    <h1>Pay for {{ plan.name }} &mdash; ৳{{ plan.price_bdt }}</h1>
+    <p class="page-subtitle">Send the exact amount to one of the accounts below and submit your transaction ID.</p>
+  </div>
   <a class="btn btn-ghost" href="{% url 'saas_client:subscription' %}">Back to Plans</a>
 </div>
 
-<div class="grid">
+<div class="split">
   <div class="card">
-    <h2>Payment Accounts (Bangladesh)</h2>
-    <p class="help">{{ config.payment_instructions }}</p>
-    <p><strong>bKash:</strong> <code>{{ config.bkash_number }}</code></p>
-    <p><strong>Nagad:</strong> <code>{{ config.nagad_number }}</code></p>
-    <p><strong>Rocket:</strong> <code>{{ config.rocket_number }}</code></p>
-    <p><strong>Bank Transfer:</strong></p>
-    <pre style="background:#f1f5f9;padding:12px;border-radius:8px;font-size:13px;white-space:pre-wrap;">{{ config.bank_details }}</pre>
+    <div class="card-header">
+      <div>
+        <h2>Payment Accounts (Bangladesh)</h2>
+        <p>{{ config.payment_instructions }}</p>
+      </div>
+    </div>
+    <div style="display:grid; gap:12px; font-size:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
+        <strong>bKash</strong>
+        <code>{{ config.bkash_number }}</code>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
+        <strong>Nagad</strong>
+        <code>{{ config.nagad_number }}</code>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:#f8fafc; border:1px solid var(--border); border-radius:8px;">
+        <strong>Rocket</strong>
+        <code>{{ config.rocket_number }}</code>
+      </div>
+      <div style="margin-top:4px;">
+        <strong style="display:block; margin-bottom:6px;">Bank Transfer</strong>
+        <pre style="background:#f8fafc; border:1px solid var(--border); padding:12px 14px; border-radius:8px; font-size:13px; white-space:pre-wrap; margin:0; color:var(--text-secondary);">{{ config.bank_details }}</pre>
+      </div>
+    </div>
   </div>
 
   <div class="card">
-    <h2>Submit Transaction Proof</h2>
+    <div class="card-header">
+      <div>
+        <h2>Submit Transaction Proof</h2>
+        <p>Your license activates as soon as the platform admin verifies the transaction.</p>
+      </div>
+    </div>
     <form method="post">
       {% csrf_token %}
+      {% if form.non_field_errors %}<div class="msg msg-error">{{ form.non_field_errors }}</div>{% endif %}
       {% for field in form %}
         <div class="form-row">
-          <label>{{ field.label }}</label>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
-          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
         </div>
       {% endfor %}
-      <button class="btn btn-success" type="submit">Submit Payment for Verification</button>
+      <button class="btn btn-success" type="submit" style="width:100%; margin-top:6px;">Submit Payment for Verification</button>
     </form>
   </div>
 </div>

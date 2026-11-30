@@ -11,8 +11,7 @@ ENV PYTHONUNBUFFERED 1
 ENV IN_DOCKER 1
 
 # Setup Node/NPM
-RUN apt-get update
-RUN apt-get install -y curl nginx
+RUN apt-get update && apt-get install -y --no-install-recommends curl nginx && rm -rf /var/lib/apt/lists/*
 RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
 
 # Copy all our files into the baseimage and cd to that directory
@@ -25,10 +24,12 @@ RUN nvm install && nvm use
 RUN git config --global url."https://".insteadOf git://
 
 # Install our node/python requirements
+ENV PIP_ROOT_USER_ACTION=ignore
 RUN pip install --upgrade pip
 RUN pip install pipenv
 RUN pipenv install --system --skip-lock
-RUN npm ci
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
+RUN npm ci --no-audit --no-fund --loglevel=error
 
 # Compile all the static files
 RUN npm run build

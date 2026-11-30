@@ -4,7 +4,7 @@
 <div class="topbar">
   <div>
     <h1>{{ org.name }}</h1>
-    <div class="help">Schema: <code>{{ org.schema_name }}</code> · Primary domain: <code>{{ primary_domain }}</code></div>
+    <p class="page-subtitle">Schema: <code>{{ org.schema_name }}</code> &middot; Primary domain: <code>{{ primary_domain }}</code></p>
   </div>
   <div class="inline">
     <a class="btn btn-primary" href="{{ tab_url }}" target="_blank" rel="noopener">Open Tab Site</a>
@@ -14,68 +14,82 @@
 
 <div class="split">
   <div class="card">
-    <h2>Organization Details</h2>
+    <div class="card-header">
+      <div>
+        <h2>Organization Details</h2>
+        <p>Update organization metadata, status, and internal notes.</p>
+      </div>
+      <span class="badge badge-{{ org.status|lower }}">{{ org.get_status_display }}</span>
+    </div>
     <form method="post">
       {% csrf_token %}
       {% for field in form %}
         <div class="form-row">
-          <label>{{ field.label }}</label>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
-          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+          {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
         </div>
       {% endfor %}
-      <button class="btn btn-primary" type="submit">Save Changes</button>
+      <div class="inline" style="justify-content:space-between; width:100%; margin-top:8px;">
+        <button class="btn btn-primary" type="submit">Save Changes</button>
+        <div class="inline">
+          {% if org.status != 'ACTIVE' %}
+          <form method="post" action="{% url 'saas_admin:organization_action' org.id %}">
+            {% csrf_token %}<input type="hidden" name="action" value="activate">
+            <button class="btn btn-success btn-sm" type="submit">Activate</button>
+          </form>
+          {% endif %}
+          {% if org.status != 'SUSPENDED' %}
+          <form method="post" action="{% url 'saas_admin:organization_action' org.id %}">
+            {% csrf_token %}<input type="hidden" name="action" value="suspend">
+            <button class="btn btn-warn btn-sm" type="submit">Suspend</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
     </form>
-
-    <div class="inline" style="margin-top:16px;">
-      {% if org.status != 'ACTIVE' %}
-      <form method="post" action="{% url 'saas_admin:organization_action' org.id %}">
-        {% csrf_token %}<input type="hidden" name="action" value="activate">
-        <button class="btn btn-success btn-sm" type="submit">Activate</button>
-      </form>
-      {% endif %}
-      {% if org.status != 'SUSPENDED' %}
-      <form method="post" action="{% url 'saas_admin:organization_action' org.id %}">
-        {% csrf_token %}<input type="hidden" name="action" value="suspend">
-        <button class="btn btn-warn btn-sm" type="submit">Suspend</button>
-      </form>
-      {% endif %}
-    </div>
   </div>
 
   <div class="card">
-    <h2>Tournament Packages &amp; DB Status</h2>
-    <p><strong>Owner:</strong> {{ org.owner.username }} ({{ org.owner.email|default:org.contact_email }})</p>
-    <p><strong>Payment Model:</strong> Per-Tournament License</p>
-    <p>
-      <strong>Available Licenses:</strong>
-      {% if available_grants_count > 0 %}
-        <span class="badge badge-active">{{ available_grants_count }} Available</span>
-      {% else %}
-        <span class="badge badge-suspended">0 Available</span>
-      {% endif %}
-      <span class="help" style="margin-left:8px;">({{ in_use_grants_count }} in use, {{ total_grants_count }} total granted)</span>
-    </p>
+    <div class="card-header">
+      <div>
+        <h2>Tournament Packages &amp; DB Status</h2>
+        <p>Manage per-tournament licenses and isolated tenant schema state.</p>
+      </div>
+    </div>
+    <div style="display:grid; gap:10px; font-size:14px; margin-bottom:18px;">
+      <div><strong>Owner:</strong> {{ org.owner.username }} ({{ org.owner.email|default:org.contact_email }})</div>
+      <div><strong>Payment Model:</strong> Per-Tournament License</div>
+      <div>
+        <strong>Available Licenses:</strong>
+        {% if available_grants_count > 0 %}
+          <span class="badge badge-active">{{ available_grants_count }} Available</span>
+        {% else %}
+          <span class="badge badge-suspended">0 Available</span>
+        {% endif %}
+        <span class="help" style="display:inline; margin-left:8px;">({{ in_use_grants_count }} in use, {{ total_grants_count }} total granted)</span>
+      </div>
+    </div>
 
     {% if individual_plans %}
-    <form method="post" action="{% url 'saas_admin:organization_action' org.id %}" class="inline" style="margin-bottom:18px;">
+    <form method="post" action="{% url 'saas_admin:organization_action' org.id %}" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px;">
       {% csrf_token %}
       <input type="hidden" name="action" value="grant_individual_package">
-      <select name="plan_id" style="width:260px;margin:0;">
+      <select name="plan_id" style="flex:1 1 240px; margin:0;">
         {% for p in individual_plans %}
         <option value="{{ p.id }}">{{ p.name }} (৳{{ p.price_bdt }}) — {{ p.tournaments_granted }} license(s)</option>
         {% endfor %}
       </select>
-      <button class="btn btn-primary btn-sm" type="submit">+ Grant Tournament Package</button>
+      <button class="btn btn-primary" type="submit">+ Grant Package</button>
     </form>
     {% endif %}
 
-    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">
+    <hr style="border:0; border-top:1px solid var(--border); margin:18px 0;">
     {% if stats %}
-      <p><strong>Schema Tables:</strong> {{ stats.table_count }} · <strong>Size:</strong> {{ stats.size_mb }} MB</p>
-      <p><strong>Tournaments:</strong> {{ stats.tournament_count }} · <strong>Teams:</strong> {{ stats.team_count }}</p>
+      <p style="margin:0 0 8px;"><strong>Schema Tables:</strong> {{ stats.table_count }} &middot; <strong>Size:</strong> {{ stats.size_mb }} MB</p>
+      <p style="margin:0 0 14px;"><strong>Tournaments:</strong> {{ stats.tournament_count }} &middot; <strong>Teams:</strong> {{ stats.team_count }}</p>
     {% else %}
-      <p class="help">Isolated tenant schema has not been provisioned yet.</p>
+      <p class="help" style="margin-bottom:14px;">Isolated tenant schema has not been provisioned yet.</p>
     {% endif %}
     <div class="inline">
       {% if not org.db_provisioned %}
@@ -95,75 +109,91 @@
 
 <div class="split">
   <div class="card">
-    <h2>Domains</h2>
-    <table>
-      <thead><tr><th>Domain</th><th>Type</th><th>Status</th><th>Primary</th></tr></thead>
-      <tbody>
-        {% for d in domains %}
-        <tr>
-          <td><code>{{ d.domain }}</code></td>
-          <td>{% if d.is_custom %}Custom{% else %}Subdomain{% endif %}</td>
-          <td><span class="badge badge-{{ d.status|lower }}">{{ d.get_status_display }}</span></td>
-          <td>{% if d.is_primary %}Yes{% else %}No{% endif %}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="4" class="help">No domain records yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="card-header">
+      <div><h2>Domains</h2></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Domain</th><th>Type</th><th>Status</th><th>Primary</th></tr></thead>
+        <tbody>
+          {% for d in domains %}
+          <tr>
+            <td><code>{{ d.domain }}</code></td>
+            <td>{% if d.is_custom %}Custom{% else %}Subdomain{% endif %}</td>
+            <td><span class="badge badge-{{ d.status|lower }}">{{ d.get_status_display }}</span></td>
+            <td>{% if d.is_primary %}Yes{% else %}No{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="help">No domain records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div class="card">
-    <h2>Reset Tenant Tab Admin Credentials</h2>
-    <p class="help">Creates or resets a superuser account inside <code>{{ org.schema_name }}</code>.</p>
+    <div class="card-header">
+      <div>
+        <h2>Reset Tenant Tab Admin Credentials</h2>
+        <p>Creates or resets a superuser account inside <code>{{ org.schema_name }}</code>.</p>
+      </div>
+    </div>
     <form method="post" action="{% url 'saas_admin:database_reset_admin' org.id %}">
       {% csrf_token %}
       <input type="hidden" name="next" value="{% url 'saas_admin:organization_detail' org.id %}">
-      <div class="form-row"><label>Tenant Admin Username</label>{{ reset_form.username }}</div>
-      <div class="form-row"><label>New Password</label>{{ reset_form.new_password }}</div>
-      <button class="btn btn-ghost btn-sm" type="submit">Set Tenant Admin Password</button>
+      <div class="form-row"><label for="{{ reset_form.username.id_for_label }}">Tenant Admin Username</label>{{ reset_form.username }}</div>
+      <div class="form-row"><label for="{{ reset_form.new_password.id_for_label }}">New Password</label>{{ reset_form.new_password }}</div>
+      <button class="btn btn-secondary" type="submit">Set Tenant Admin Password</button>
     </form>
   </div>
 </div>
 
 <div class="split">
   <div class="card">
-    <h2>Individual Tournament Grants</h2>
-    <table>
-      <thead><tr><th>Package</th><th>Status</th><th>Granted</th><th>Consumed</th></tr></thead>
-      <tbody>
-        {% for g in grants %}
-        <tr>
-          <td>{{ g.plan.name }}</td>
-          <td><span class="badge {% if g.status == 'AVAILABLE' %}badge-active{% elif g.status == 'IN_USE' %}badge-pending{% else %}badge-expired{% endif %}">{{ g.get_status_display }}</span></td>
-          <td>{{ g.granted_at|date:"Y-m-d" }}</td>
-          <td>{{ g.consumed_at|date:"Y-m-d"|default:"—" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="4" class="help">No individual tournament packages granted.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="card-header">
+      <div><h2>Individual Tournament Grants</h2></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Package</th><th>Status</th><th>Granted</th><th>Consumed</th></tr></thead>
+        <tbody>
+          {% for g in grants %}
+          <tr>
+            <td>{{ g.plan.name }}</td>
+            <td><span class="badge {% if g.status == 'AVAILABLE' %}badge-active{% elif g.status == 'IN_USE' %}badge-pending{% else %}badge-expired{% endif %}">{{ g.get_status_display }}</span></td>
+            <td>{{ g.granted_at|date:"Y-m-d" }}</td>
+            <td>{{ g.consumed_at|date:"Y-m-d"|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="help">No individual tournament packages granted.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div class="card">
-    <h2>Tournament Lifecycle Guardrails (1m Name Lock · 3m Deactivation)</h2>
-    <table>
-      <thead><tr><th>Tournament</th><th>Funding</th><th>Name Lock</th><th>Auto Deactivate</th><th>State</th></tr></thead>
-      <tbody>
-        {% for r in tournament_records %}
-        <tr>
-          <td><strong>{{ r.initial_name }}</strong> (<code>{{ r.initial_slug }}</code>)</td>
-          <td>{% if r.package_grant %}Individual Package{% else %}Present Plan{% endif %}</td>
-          <td>{{ r.name_locked_at|date:"Y-m-d"|default:"No lock" }}</td>
-          <td>{{ r.deactivate_at|date:"Y-m-d"|default:"Never" }}</td>
-          <td>{% if r.is_deactivated %}<span class="badge badge-expired">Deactivated</span>{% else %}<span class="badge badge-active">Active</span>{% endif %}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="help">No tracked tournaments yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="card-header">
+      <div><h2>Tournament Lifecycle Guardrails</h2><p>1m Name Lock &middot; 3m Deactivation</p></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tournament</th><th>Funding</th><th>Name Lock</th><th>Auto Deactivate</th><th>State</th></tr></thead>
+        <tbody>
+          {% for r in tournament_records %}
+          <tr>
+            <td><strong>{{ r.initial_name }}</strong> (<code>{{ r.initial_slug }}</code>)</td>
+            <td>{% if r.package_grant %}Individual Package{% else %}Present Plan{% endif %}</td>
+            <td>{{ r.name_locked_at|date:"Y-m-d"|default:"No lock" }}</td>
+            <td>{{ r.deactivate_at|date:"Y-m-d"|default:"Never" }}</td>
+            <td>{% if r.is_deactivated %}<span class="badge badge-expired">Deactivated</span>{% else %}<span class="badge badge-active">Active</span>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="help">No tracked tournaments yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 {% endblock %}

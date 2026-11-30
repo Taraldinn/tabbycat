@@ -10,33 +10,56 @@
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
   <style>
+    * { box-sizing:border-box; }
     body, h1, h2, h3, h4, h5, h6, button, input { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
-    body { margin:0; background:#f8fafc; color:#212529; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; }
-    .login-card { width:100%; max-width:410px; background:#ffffff; border:1px solid #dee2e6; border-radius:0.35rem; padding:28px; box-shadow:0 2px 10px rgba(33,37,41,.06); }
-    h1 { margin:0 0 6px; font-size:22px; font-weight:700; color:#212529; }
-    p { margin:0 0 20px; color:#6c757d; font-size:14px; }
-    label { display:block; font-size:13px; font-weight:600; color:#495057; margin-bottom:5px; }
-    input { width:100%; box-sizing:border-box; padding:9px 12px; border-radius:0.25rem; border:1px solid #ced4da; background:#ffffff; color:#212529; margin-bottom:14px; }
-    button { width:100%; padding:10px; border-radius:0.25rem; border:0; background:#663da0; color:#ffffff; font-weight:600; cursor:pointer; font-size:14px; }
+    body {
+      margin:0; background:linear-gradient(135deg, #f8fafc 0%, #f3effa 100%);
+      color:#0f172a; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px;
+    }
+    .login-card {
+      width:100%; max-width:420px; background:#ffffff; border:1px solid #e2e8f0;
+      border-radius:14px; padding:32px; box-shadow:0 10px 25px rgba(15,23,42,.06);
+    }
+    .brand-row { display:flex; align-items:center; gap:10px; margin-bottom:20px; color:#334155; font-size:14px; font-weight:700; }
+    h1 { margin:0 0 6px; font-size:23px; font-weight:700; color:#0f172a; }
+    p { margin:0 0 22px; color:#64748b; font-size:14px; }
+    .form-row { margin-bottom:16px; }
+    label { display:block; font-size:13px; font-weight:600; color:#334155; margin-bottom:6px; }
+    input {
+      width:100%; min-height:42px; padding:10px 14px; border-radius:8px; border:1px solid #cbd5e1;
+      background:#ffffff; color:#0f172a; font-size:14px;
+      box-shadow:0 1px 2px rgba(15,23,42,.04); transition:border-color .15s ease, box-shadow .15s ease;
+    }
+    input:hover:not(:focus) { border-color:#94a3b8; }
+    input:focus { outline:none; border-color:#663da0; box-shadow:0 0 0 3px rgba(102,61,160,.16); }
+    button {
+      width:100%; min-height:44px; padding:11px 16px; border-radius:8px; border:0;
+      background:#663da0; color:#ffffff; font-weight:600; cursor:pointer; font-size:14.5px;
+      margin-top:6px; transition:background-color .15s ease;
+    }
     button:hover { background:#522f82; }
-    .err { background:#fdf0f5; border:1px solid #f3a8c4; color:#960f43; padding:10px; border-radius:0.25rem; margin-bottom:14px; font-size:13px; }
+    .err { background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; padding:11px 14px; border-radius:8px; margin-bottom:16px; font-size:13.5px; }
   </style>
 </head>
 <body>
   <div class="login-card">
-    <div class="d-flex align-items-center mb-3" style="gap:10px;">
+    <div class="brand-row">
       <img src="{% static 'logo-32x32.png' %}" width="28" height="28" alt="Tabbycat Logo">
-      <strong>Tabbycat SaaS Admin</strong>
+      <span>Tabbycat SaaS Admin</span>
     </div>
     <h1>SaaS Owner Console</h1>
     <p>Sign in with a platform superuser account.</p>
     {% if error %}<div class="err">{{ error }}</div>{% endif %}
     <form method="post">
       {% csrf_token %}
-      <label for="id_username">Username</label>
-      <input id="id_username" type="text" name="username" required autofocus>
-      <label for="id_password">Password</label>
-      <input id="id_password" type="password" name="password" required>
+      <div class="form-row">
+        <label for="id_username">Username</label>
+        <input id="id_username" type="text" name="username" placeholder="Enter superuser username" required autofocus>
+      </div>
+      <div class="form-row">
+        <label for="id_password">Password</label>
+        <input id="id_password" type="password" name="password" placeholder="Enter password" required>
+      </div>
       <button type="submit">Sign In</button>
     </form>
   </div>

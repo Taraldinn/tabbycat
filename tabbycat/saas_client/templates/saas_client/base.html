@@ -11,52 +11,191 @@
   <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
   <style>
     :root {
-      --bg:#f8fafc; --nav:#ffffff; --card:#ffffff; --border:#dee2e6;
-      --text:#212529; --muted:#6c757d; --accent:#663da0; --accent-dark:#522f82;
-      --green:#00bf8a; --amber:#fd681d; --red:#d1185e;
+      --bg:#f8fafc; --nav:#ffffff; --card:#ffffff; --card-alt:#f1f5f9;
+      --border:#e2e8f0; --border-strong:#cbd5e1;
+      --text:#0f172a; --text-secondary:#334155; --muted:#64748b;
+      --accent:#663da0; --accent-dark:#522f82; --accent-soft:rgba(102,61,160,.10); --accent-ring:rgba(102,61,160,.16);
+      --green:#059669; --amber:#ea580c; --red:#e11d48;
     }
     * { box-sizing:border-box; }
     body, h1, h2, h3, h4, h5, h6, .btn, button, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
-    body { margin:0; background:var(--bg); color:var(--text); }
+    body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5; }
     a { color:var(--accent); text-decoration:none; }
     a:hover { color:var(--accent-dark); text-decoration:underline; }
-    .navbar { background:var(--nav); border-bottom:1px solid #e9ecef; padding:12px 28px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-    .brand { font-weight:700; font-size:17px; color:var(--text); display:inline-flex; align-items:center; gap:10px; }
+
+    .navbar {
+      background:var(--nav); border-bottom:1px solid var(--border); padding:12px 28px;
+      display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+      position:sticky; top:0; z-index:20;
+    }
+    .brand { font-weight:700; font-size:16.5px; color:var(--text); display:inline-flex; align-items:center; gap:10px; }
     .brand:hover { color:var(--accent); text-decoration:none; }
-    .nav-links { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
-    .nav-links a { color:#495057; font-size:14px; font-weight:600; }
-    .nav-links a:hover, .nav-links a.active { color:var(--accent); text-decoration:none; }
-    .container { max-width:1120px; margin:28px auto; padding:0 20px; }
-    .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
-    h1 { margin:0; font-size:24px; font-weight:700; color:var(--text); }
-    h2 { margin:0 0 14px; font-size:18px; font-weight:700; color:var(--text); }
+    .nav-links { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .nav-link {
+      color:#475569; font-size:13.5px; font-weight:600; padding:7px 12px; border-radius:8px;
+      transition:background-color .15s ease, color .15s ease;
+    }
+    .nav-link:hover { background:var(--card-alt); color:var(--text); text-decoration:none; }
+    .nav-link.active { background:var(--accent-soft); color:var(--accent); text-decoration:none; }
+
+    .container { max-width:1160px; margin:28px auto; padding:0 24px 40px; }
+    .topbar { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:24px; }
+    .page-subtitle { margin:4px 0 0; font-size:13.5px; color:var(--muted); }
+    h1 { margin:0; font-size:24px; font-weight:700; color:var(--text); letter-spacing:-0.01em; }
+    h2 { margin:0 0 14px; font-size:17.5px; font-weight:700; color:var(--text); }
+    h3 { margin:0 0 10px; font-size:15px; font-weight:700; color:var(--text); }
+    .muted { color:var(--muted); }
+
     .grid { display:grid; gap:18px; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); margin-bottom:22px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:0.3rem; padding:20px; margin-bottom:20px; box-shadow:0 1px 2px rgba(33,37,41,.04); }
-    .btn { display:inline-block; padding:8px 15px; border-radius:0.25rem; border:1px solid transparent; font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; }
-    .btn-sm { padding:5px 11px; font-size:12px; }
+    .split { display:grid; gap:20px; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); margin-bottom:22px; }
+    .grid > *, .split > * { min-width:0; }
+
+    .card {
+      background:var(--card); border:1px solid var(--border); border-radius:12px;
+      padding:22px 24px; margin-bottom:20px; box-shadow:0 1px 3px rgba(15,23,42,.04); min-width:0;
+    }
+    .card-header {
+      display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;
+      padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid #f1f5f9;
+    }
+    .card-header h2 { margin:0; }
+    .card-header p { margin:3px 0 0; font-size:13px; color:var(--muted); }
+    .table-wrap { width:100%; overflow-x:auto; }
+
+    .btn {
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      padding:9px 16px; border-radius:8px; border:1px solid transparent;
+      font-size:13.5px; font-weight:600; cursor:pointer; text-decoration:none;
+      transition:all .15s ease; line-height:1.25;
+    }
+    .btn-sm { padding:6px 11px; font-size:12px; border-radius:6px; }
     .btn-primary { background:var(--accent); border-color:var(--accent); color:#ffffff; }
     .btn-primary:hover { background:var(--accent-dark); border-color:var(--accent-dark); color:#ffffff; text-decoration:none; }
     .btn-success { background:var(--green); border-color:var(--green); color:#ffffff; }
     .btn-danger { background:var(--red); border-color:var(--red); color:#ffffff; }
-    .btn-ghost { background:#ffffff; border-color:var(--border); color:var(--text); }
-    .btn-ghost:hover { border-color:var(--accent); color:var(--accent); text-decoration:none; }
-    .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
-    .badge-active, .badge-approved { background:rgba(0,191,138,.14); color:#008a64; }
-    .badge-pending, .badge-trial, .badge-pending_dns { background:rgba(253,104,29,.14); color:#b8450c; }
-    .badge-suspended, .badge-rejected, .badge-disabled, .badge-expired { background:rgba(209,24,94,.14); color:#a31148; }
-    table { width:100%; border-collapse:collapse; font-size:14px; }
-    th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #e9ecef; vertical-align:top; }
-    th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; background:#f8f9fa; }
-    .msg { padding:12px 16px; border-radius:0.25rem; margin-bottom:16px; font-size:14px; border:1px solid var(--border); background:#ffffff; }
-    .msg-success { border-color:#8ce9ce; background:#effcf7; color:#007353; }
-    .msg-warning { border-color:#fdbe9d; background:#fff6f0; color:#a33c09; }
-    .msg-error, .msg-danger { border-color:#f3a8c4; background:#fdf0f5; color:#960f43; }
-    input, select, textarea { width:100%; padding:8px 11px; border-radius:0.25rem; border:1px solid #ced4da; background:#ffffff; color:var(--text); font-size:14px; margin-top:4px; }
-    label { font-size:13px; font-weight:600; color:#495057; display:block; }
-    .form-row { margin-bottom:14px; }
-    .help { font-size:13px; color:var(--muted); margin-top:4px; }
+    .btn-ghost { background:#ffffff; border-color:var(--border-strong); color:var(--text-secondary); }
+    .btn-ghost:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); text-decoration:none; }
+    .btn-secondary { background:#f1f5f9; border-color:var(--border-strong); color:var(--text-secondary); }
+    .btn-secondary:hover { background:#e2e8f0; border-color:#94a3b8; color:var(--text); text-decoration:none; }
+
+    .badge { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+    .badge-active, .badge-approved { background:rgba(5,150,105,.12); color:#047857; }
+    .badge-pending, .badge-trial, .badge-pending_dns { background:rgba(234,88,12,.12); color:#c2410c; }
+    .badge-suspended, .badge-rejected, .badge-disabled, .badge-expired { background:rgba(225,29,72,.12); color:#be123c; }
+
+    table { width:100%; border-collapse:collapse; font-size:13.5px; }
+    th, td { text-align:left; padding:12px 14px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+    th {
+      color:var(--muted); font-size:11.5px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.05em; background:#f8fafc; border-bottom:1px solid var(--border);
+    }
+    tbody tr:hover { background:#f8fafc; }
+    tbody tr:last-child td { border-bottom:none; }
+
+    .msg { padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:14px; border:1px solid var(--border); background:#ffffff; }
+    .msg-success { border-color:#a7f3d0; background:#ecfdf5; color:#065f46; }
+    .msg-warning { border-color:#fed7aa; background:#fff7ed; color:#9a3412; }
+    .msg-error, .msg-danger { border-color:#fecdd3; background:#fff1f2; color:#9f1239; }
+
+    input[type=text], input[type=email], input[type=password], input[type=number], input[type=url], input[type=search], input[type=tel], select, textarea {
+      width:100%; padding:10px 14px; min-height:42px; border-radius:8px; border:1px solid var(--border-strong);
+      background:#ffffff; color:var(--text); font-size:14px; line-height:1.45; margin-top:6px;
+      box-shadow:0 1px 2px rgba(15,23,42,.04);
+      transition:border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+    }
+    textarea { min-height:92px; resize:vertical; line-height:1.5; }
+    select {
+      appearance:none; -webkit-appearance:none; -moz-appearance:none;
+      padding-right:40px; cursor:pointer;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-position:right 13px center; background-size:16px 16px;
+    }
+    select:focus {
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23663da0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    }
+    input::placeholder, textarea::placeholder { color:#94a3b8; }
+    input[type=text]:hover:not(:disabled):not(:focus),
+    input[type=email]:hover:not(:disabled):not(:focus),
+    input[type=password]:hover:not(:disabled):not(:focus),
+    input[type=number]:hover:not(:disabled):not(:focus),
+    input[type=url]:hover:not(:disabled):not(:focus),
+    input[type=search]:hover:not(:disabled):not(:focus),
+    input[type=tel]:hover:not(:disabled):not(:focus),
+    select:hover:not(:disabled):not(:focus),
+    textarea:hover:not(:disabled):not(:focus) {
+      border-color:#94a3b8;
+    }
+    input[type=text]:focus,
+    input[type=email]:focus,
+    input[type=password]:focus,
+    input[type=number]:focus,
+    input[type=url]:focus,
+    input[type=search]:focus,
+    input[type=tel]:focus,
+    select:focus,
+    textarea:focus {
+      outline:none; border-color:var(--accent);
+      box-shadow:0 0 0 3px var(--accent-ring);
+    }
+    input[type=checkbox] {
+      appearance:none; -webkit-appearance:none;
+      width:18px !important; height:18px; min-height:0; margin:0; padding:0;
+      border:1.5px solid var(--border-strong); border-radius:5px; background:#ffffff;
+      cursor:pointer; flex-shrink:0; position:relative; vertical-align:middle;
+      transition:border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+    }
+    input[type=checkbox]:hover:not(:disabled) { border-color:var(--accent); }
+    input[type=checkbox]:focus-visible { outline:none; box-shadow:0 0 0 3px var(--accent-ring); }
+    input[type=checkbox]:checked {
+      background-color:var(--accent); border-color:var(--accent);
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-position:center; background-size:12px 12px;
+    }
+    .form-check-inline-row {
+      display:flex; align-items:flex-start; gap:12px; padding:13px 16px;
+      border:1px solid var(--border); border-radius:10px; background:#f8fafc;
+      transition:border-color .15s ease, background-color .15s ease;
+    }
+    .form-check-inline-row:hover { border-color:var(--border-strong); background:var(--card-alt); }
+    .form-check-inline-row:has(input[type=checkbox]:checked) {
+      border-color:rgba(102,61,160,.4); background:rgba(102,61,160,.05);
+    }
+    .form-check-inline-row input[type=checkbox] {
+      width:40px !important; height:22px; margin-top:1px; border:none; border-radius:999px;
+      background:#cbd5e1; background-image:none;
+    }
+    .form-check-inline-row input[type=checkbox]::after {
+      content:""; position:absolute; top:3px; left:3px; width:16px; height:16px;
+      border-radius:50%; background:#ffffff; box-shadow:0 1px 3px rgba(15,23,42,.22);
+      transition:transform .18s ease;
+    }
+    .form-check-inline-row input[type=checkbox]:checked {
+      background:var(--accent); background-image:none;
+    }
+    .form-check-inline-row input[type=checkbox]:checked::after {
+      transform:translateX(18px);
+    }
+    .form-check-inline-row label { margin:0; cursor:pointer; color:var(--text); }
+
+    label { font-size:13px; font-weight:600; color:var(--text-secondary); display:block; }
+    .form-row { margin-bottom:16px; }
+    .form-grid-2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px 20px; }
+    @media (max-width: 720px) { .form-grid-2 { grid-template-columns:1fr; } }
+    .form-span-2 { grid-column:1 / -1; }
+    .help { font-size:12.5px; color:var(--muted); margin-top:5px; line-height:1.45; }
+    .field-errors {
+      margin-top:6px; padding:7px 10px; border-radius:6px;
+      background:#fff1f2; border:1px solid #fecdd3; color:#9f1239; font-size:12px;
+    }
+    .field-errors ul { margin:0; padding-left:16px; }
     .inline { display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; }
-    code { background:#f8f9fa; border:1px solid #e9ecef; padding:2px 6px; border-radius:4px; font-size:12px; color:#663da0; }
+    code { background:#f8fafc; border:1px solid var(--border); padding:2px 6px; border-radius:5px; font-size:12px; color:var(--accent); }
+
+    @media (max-width: 760px) {
+      .navbar { padding:12px 16px; }
+      .container { padding:0 16px 32px; margin-top:20px; }
+      .split { grid-template-columns:1fr; }
+    }
   </style>
 </head>
 <body>
@@ -67,16 +206,16 @@
     </a>
     <nav class="nav-links">
       {% if request.user.is_authenticated %}
-        <a href="{% url 'saas_client:dashboard' %}">Overview</a>
-        <a href="{% url 'saas_client:subscription' %}">Subscription &amp; Billing</a>
-        <a href="{% url 'saas_client:domains' %}">Custom Domains</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'saas_client:dashboard' %}">Overview</a>
+        <a class="nav-link {% if request.resolver_match.url_name in 'subscription,checkout' %}active{% endif %}" href="{% url 'saas_client:subscription' %}">Subscription &amp; Billing</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'domains' %}active{% endif %}" href="{% url 'saas_client:domains' %}">Custom Domains</a>
         <a href="{% url 'saas_client:redirect_tab' %}" class="btn btn-primary btn-sm" style="color:#fff;">Open Tab Site &rarr;</a>
         <form method="post" action="{% url 'saas_client:logout' %}" style="display:inline;">
           {% csrf_token %}
           <button class="btn btn-ghost btn-sm" type="submit">Log out ({{ request.user.username }})</button>
         </form>
       {% else %}
-        <a href="{% url 'saas_client:login' %}">Sign In</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}" href="{% url 'saas_client:login' %}">Sign In</a>
         <a href="{% url 'saas_client:register' %}" class="btn btn-primary btn-sm" style="color:#fff;">Register Organization</a>
       {% endif %}
     </nav>

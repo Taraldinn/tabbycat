@@ -4,7 +4,7 @@
 <div class="topbar">
   <div>
     <h1>Schema Inspector: <code>{{ org.schema_name }}</code></h1>
-    <div class="help">{{ org.name }} · {{ stats.table_count }} tables · {{ stats.size_mb }} MB · {{ stats.estimated_rows }} est. rows</div>
+    <p class="page-subtitle">{{ org.name }} &middot; {{ stats.table_count }} tables &middot; {{ stats.size_mb }} MB &middot; {{ stats.estimated_rows }} est. rows</p>
   </div>
   <div class="inline">
     <form method="post" action="{% url 'saas_admin:database_migrate' org.id %}">
@@ -17,29 +17,40 @@
 </div>
 
 <div class="card">
-  <h2>Isolated Schema Tables</h2>
-  <table>
-    <thead><tr><th>Table Name</th><th>Size</th><th>Estimated Rows</th></tr></thead>
-    <tbody>
-      {% for t in tables %}
-      <tr>
-        <td><code>{{ t.table_name }}</code></td>
-        <td>{{ t.size_pretty }}</td>
-        <td>{{ t.row_estimate }}</td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="3" class="help">Schema does not exist or has no tables.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="card-header">
+    <div>
+      <h2>Isolated Schema Tables</h2>
+      <p>Table sizes and estimated row counts inside <code>{{ org.schema_name }}</code>.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Table Name</th><th>Size</th><th>Estimated Rows</th></tr></thead>
+      <tbody>
+        {% for t in tables %}
+        <tr>
+          <td><code>{{ t.table_name }}</code></td>
+          <td>{{ t.size_pretty }}</td>
+          <td>{{ t.row_estimate }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="help">Schema does not exist or has no tables.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 
-<div class="card" style="border-color:rgba(239,68,68,.45);">
-  <h2>Danger Zone: Drop Tenant Schema</h2>
-  <p class="help">Permanently deletes all data inside <code>{{ org.schema_name }}</code>. Type <code>{{ org.schema_name }}</code> to confirm.</p>
-  <form method="post" action="{% url 'saas_admin:database_drop' org.id %}" class="inline">
+<div class="card" style="border-color:rgba(225,29,72,.35); background:#fffafa;">
+  <div class="card-header" style="border-bottom-color:#fecdd3;">
+    <div>
+      <h2 style="color:#be123c;">Danger Zone: Drop Tenant Schema</h2>
+      <p>Permanently deletes all data inside <code>{{ org.schema_name }}</code>. Type <code>{{ org.schema_name }}</code> to confirm.</p>
+    </div>
+  </div>
+  <form method="post" action="{% url 'saas_admin:database_drop' org.id %}" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
     {% csrf_token %}
-    <input type="text" name="confirm_schema" placeholder="{{ org.schema_name }}" style="width:240px;margin:0;" required>
+    <input type="text" name="confirm_schema" placeholder="{{ org.schema_name }}" style="flex:1 1 240px; max-width:300px; margin:0;" required>
     <button class="btn btn-danger" type="submit">Drop Isolated Schema</button>
   </form>
 </div>

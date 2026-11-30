@@ -1,67 +1,97 @@
 {% extends "saas_admin/base.html" %}
 {% block title %}Domain Management | Tabbycat SaaS Admin{% endblock %}
 {% block content %}
-<div class="topbar"><h1>Domain Management</h1></div>
+<div class="topbar">
+  <div>
+    <h1>Domain Management</h1>
+    <p class="page-subtitle">Manage system subdomains and custom tenant domains across organizations.</p>
+  </div>
+</div>
 
-<div class="split">
+<div style="display:grid; grid-template-columns:minmax(0, 1.8fr) minmax(290px, 1fr); gap:1.5rem; align-items:start;">
   <div class="card">
-    <h2>Registered Domains</h2>
-    <table>
-      <thead><tr><th>Domain</th><th>Organization</th><th>Type</th><th>Status</th><th>Primary</th><th>Actions</th></tr></thead>
-      <tbody>
-        {% for d in domains %}
-        <tr>
-          <td><code>{{ d.domain }}</code></td>
-          <td>{{ d.organization.name }}</td>
-          <td>{% if d.is_custom %}Custom{% else %}System{% endif %}</td>
-          <td><span class="badge badge-{{ d.status|lower }}">{{ d.get_status_display }}</span></td>
-          <td>{% if d.is_primary %}Yes{% else %}No{% endif %}</td>
-          <td class="inline">
-            {% if d.status != 'ACTIVE' %}
-            <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
-              {% csrf_token %}<input type="hidden" name="action" value="activate">
-              <button class="btn btn-success btn-sm" type="submit">Activate</button>
-            </form>
-            {% endif %}
-            {% if not d.is_primary %}
-            <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
-              {% csrf_token %}<input type="hidden" name="action" value="set_primary">
-              <button class="btn btn-ghost btn-sm" type="submit">Make Primary</button>
-            </form>
-            {% endif %}
-            {% if d.status == 'ACTIVE' and d.is_custom %}
-            <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
-              {% csrf_token %}<input type="hidden" name="action" value="disable">
-              <button class="btn btn-warn btn-sm" type="submit">Disable</button>
-            </form>
-            {% endif %}
-            {% if d.is_custom %}
-            <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
-              {% csrf_token %}<input type="hidden" name="action" value="delete">
-              <button class="btn btn-danger btn-sm" type="submit">Delete</button>
-            </form>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="6" class="help">No domains configured yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="card-header">
+      <div>
+        <h2>Registered Domains</h2>
+        <p>Activate, set primary, disable, or remove custom domains.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Domain</th><th>Organization</th><th>Type</th><th>Status</th><th>Primary</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for d in domains %}
+          <tr>
+            <td><code>{{ d.domain }}</code></td>
+            <td>{{ d.organization.name }}</td>
+            <td>{% if d.is_custom %}Custom{% else %}System{% endif %}</td>
+            <td><span class="badge badge-{{ d.status|lower }}">{{ d.get_status_display }}</span></td>
+            <td>{% if d.is_primary %}<span class="badge badge-active">Primary</span>{% else %}No{% endif %}</td>
+            <td>
+              <div class="inline">
+                {% if d.status != 'ACTIVE' %}
+                <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
+                  {% csrf_token %}<input type="hidden" name="action" value="activate">
+                  <button class="btn btn-success btn-sm" type="submit">Activate</button>
+                </form>
+                {% endif %}
+                {% if not d.is_primary %}
+                <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
+                  {% csrf_token %}<input type="hidden" name="action" value="set_primary">
+                  <button class="btn btn-ghost btn-sm" type="submit">Make Primary</button>
+                </form>
+                {% endif %}
+                {% if d.status == 'ACTIVE' and d.is_custom %}
+                <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
+                  {% csrf_token %}<input type="hidden" name="action" value="disable">
+                  <button class="btn btn-warn btn-sm" type="submit">Disable</button>
+                </form>
+                {% endif %}
+                {% if d.is_custom %}
+                <form method="post" action="{% url 'saas_admin:domain_action' d.id %}">
+                  {% csrf_token %}<input type="hidden" name="action" value="delete">
+                  <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="help">No domains configured yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
-  <div class="card" style="max-width:440px;">
-    <h2>Add Domain</h2>
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2>Add Domain</h2>
+        <p>Bind a new subdomain or custom hostname to an organization.</p>
+      </div>
+    </div>
     <form method="post">
       {% csrf_token %}
       {% for field in form %}
-        <div class="form-row">
-          <label>{{ field.label }}</label>
-          {{ field }}
-          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
-        </div>
+        {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-row">
+            <div class="form-check-inline-row">
+              {{ field }}
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            </div>
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% else %}
+          <div class="form-row">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% endif %}
       {% endfor %}
-      <button class="btn btn-primary" type="submit">Add Domain</button>
+      <button class="btn btn-primary" type="submit" style="width:100%;">Add Domain</button>
     </form>
   </div>
 </div>

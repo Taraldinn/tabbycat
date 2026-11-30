@@ -2,36 +2,71 @@
 {% block title %}Create Organization | Tabbycat SaaS Admin{% endblock %}
 {% block content %}
 <div class="topbar">
-  <h1>Create New Organization</h1>
+  <div>
+    <h1>Create New Organization</h1>
+    <p class="page-subtitle">Set up an organization, owner credentials, and optional immediate schema provisioning.</p>
+  </div>
   <a class="btn btn-ghost" href="{% url 'saas_admin:organizations' %}">Back to Organizations</a>
 </div>
 
-<div class="card" style="max-width:720px;">
+<div class="card" style="max-width:860px;">
+  <div class="card-header">
+    <div>
+      <h2>Organization &amp; Owner Details</h2>
+      <p>Choose an existing user or create a new owner account below.</p>
+    </div>
+  </div>
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}
       <div class="msg msg-error">{{ form.non_field_errors }}</div>
     {% endif %}
-    {% for field in form %}
-      <div class="form-row">
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {% if field.name == 'slug' or field.name == 'organization_slug' %}
-          <div class="slug-input-group">
-            {{ field }}
-            <span class="slug-addon">.{{ tenant_base }}</span>
+    <div class="form-grid-2">
+      {% for field in form %}
+        {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-row form-span-2" style="margin-bottom:0;">
+            <div class="form-check-inline-row">
+              {{ field }}
+              <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+              </div>
+            </div>
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
-          <div class="slug-feedback" id="slug-feedback"></div>
-          <div class="slug-preview" id="slug-preview">
-            Tenant Tab site will live at: <code>{{ saas_scheme }}://{{ field.value|default:'your-subdomain' }}.{{ tenant_base }}</code>
+        {% elif field.name == 'slug' or field.name == 'organization_slug' %}
+          <div class="form-row form-span-2" style="margin-bottom:0;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="slug-input-group">
+              {{ field }}
+              <span class="slug-addon">.{{ tenant_base }}</span>
+            </div>
+            <div class="slug-feedback" id="slug-feedback"></div>
+            <div class="slug-preview" id="slug-preview">
+              Tenant Tab site will live at: <code>{{ saas_scheme }}://{{ field.value|default:'your-subdomain' }}.{{ tenant_base }}</code>
+            </div>
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% elif field.name == 'notes' or field.name == 'existing_owner' %}
+          <div class="form-row form-span-2" style="margin-bottom:0;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
         {% else %}
-          {{ field }}
+          <div class="form-row" style="margin-bottom:0;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+          </div>
         {% endif %}
-        {% if field.help_text and field.name != 'slug' and field.name != 'organization_slug' %}<div class="help">{{ field.help_text }}</div>{% endif %}
-        {% if field.errors %}<div class="msg msg-error" style="margin-top:6px;">{{ field.errors }}</div>{% endif %}
-      </div>
-    {% endfor %}
-    <button class="btn btn-primary" type="submit">Create &amp; Provision Organization</button>
+      {% endfor %}
+    </div>
+    <div style="margin-top:22px; display:flex; justify-content:flex-end;">
+      <button class="btn btn-primary" type="submit">Create &amp; Provision Organization</button>
+    </div>
   </form>
 </div>
 {% url 'saas_admin:check_slug' as admin_check_url %}

@@ -4,12 +4,17 @@
 <div class="topbar">
   <div>
     <h1>Packages &amp; Subscription Plans</h1>
-    <div class="help">Manage Present System (organization subscriptions) and Individual Tournament packages.</div>
+    <p class="page-subtitle">Manage Present System (organization subscriptions) and Individual Tournament packages.</p>
   </div>
 </div>
 
 <div class="card">
-  <h2>Existing Packages</h2>
+  <div class="card-header">
+    <div>
+      <h2>Existing Packages</h2>
+      <p>Active and archived subscription tiers and per-tournament licenses.</p>
+    </div>
+  </div>
   <div class="table-wrap">
     <table>
       <thead>
@@ -26,7 +31,7 @@
       <tbody>
         {% for p in plans %}
         <tr>
-          <td><strong>{{ p.name }}</strong><br><span class="help">{{ p.slug }}</span></td>
+          <td><strong>{{ p.name }}</strong><br><span class="help" style="margin-top:2px;">{{ p.slug }}</span></td>
           <td>
             {% if p.is_individual_package %}
               <span class="badge badge-pending">Individual Tournament</span>
@@ -34,7 +39,7 @@
               <span class="badge badge-active">Present System</span>
             {% endif %}
           </td>
-          <td>৳{{ p.price_bdt }}</td>
+          <td><strong>৳{{ p.price_bdt }}</strong></td>
           <td>
             {% if p.is_individual_package %}
               {{ p.tournaments_granted }} tournament(s)
@@ -42,7 +47,7 @@
               {% if p.max_tournaments == 0 %}Unlimited{% else %}{{ p.max_tournaments }}{% endif %} / {{ p.billing_cycle_days }}d
             {% endif %}
           </td>
-          <td>{{ p.name_lock_days }}d lock · {{ p.auto_deactivate_days }}d exp</td>
+          <td>{{ p.name_lock_days }}d lock &middot; {{ p.auto_deactivate_days }}d exp</td>
           <td>{% if p.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-disabled">Inactive</span>{% endif %}</td>
           <td><a class="btn btn-ghost btn-sm" href="{% url 'saas_admin:plan_edit' p.id %}">Edit</a></td>
         </tr>
@@ -55,33 +60,40 @@
 </div>
 
 <div class="card">
-  <h2>Create New Package / Plan</h2>
+  <div class="card-header">
+    <div>
+      <h2>Create New Package / Plan</h2>
+      <p>Configure pricing, quotas, lifecycle rules, and visibility.</p>
+    </div>
+  </div>
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}
       <div class="msg msg-error">{{ form.non_field_errors }}</div>
     {% endif %}
-    <div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); margin-bottom:8px;">
+    <div class="form-grid-2" style="margin-bottom:20px;">
       {% for field in form %}
         {% if field.field.widget.input_type == 'checkbox' %}
-          <div class="form-row" style="display:flex;align-items:center;">
+          <div class="form-row" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:center;">
             <div class="form-check-inline-row">
               {{ field }}
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             </div>
-            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
         {% else %}
-          <div class="form-row" data-field-name="{{ field.name }}">
+          <div class="form-row" data-field-name="{{ field.name }}" style="margin-bottom:0;">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
             {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
         {% endif %}
       {% endfor %}
     </div>
-    <button class="btn btn-primary" type="submit">Create Package</button>
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn btn-primary" type="submit">Create Package</button>
+    </div>
   </form>
 </div>
 

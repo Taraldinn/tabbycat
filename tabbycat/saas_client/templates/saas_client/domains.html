@@ -3,70 +3,96 @@
 {% block content %}
 <div class="topbar">
   <div>
-    <h1>Domains — {{ org.name }}</h1>
-    <div class="help">Default subdomain: <code>{{ default_domain }}</code> · Custom domains used: {{ usage.custom_domain_count }} / {{ usage.max_custom_domains }}</div>
+    <h1>Domains &mdash; {{ org.name }}</h1>
+    <p class="page-subtitle">Default subdomain: <code>{{ default_domain }}</code> &middot; Custom domains used: <strong>{{ usage.custom_domain_count }} / {{ usage.max_custom_domains }}</strong></p>
   </div>
   <a class="btn btn-primary" href="{% url 'saas_client:redirect_tab' %}">Redirect to Tab Site &rarr;</a>
 </div>
 
-<div class="grid">
+<div style="display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(300px, 1fr); gap:20px; align-items:start;">
   <div class="card">
-    <h2>Configured Domains</h2>
-    <table>
-      <thead><tr><th>Domain</th><th>Type</th><th>Status</th><th>Primary</th><th>Actions</th></tr></thead>
-      <tbody>
-        {% for d in domains %}
-        <tr>
-          <td><code>{{ d.domain }}</code></td>
-          <td>{% if d.is_custom %}Custom{% else %}Default{% endif %}</td>
-          <td><span class="badge badge-{{ d.status|lower }}">{{ d.get_status_display }}</span></td>
-          <td>{% if d.is_primary %}Yes{% else %}No{% endif %}</td>
-          <td class="inline">
-            {% if d.is_custom and d.status == 'PENDING_DNS' %}
-            <form method="post" action="{% url 'saas_client:domain_verify' d.id %}">
-              {% csrf_token %}
-              <button class="btn btn-success btn-sm" type="submit">Verify DNS</button>
-            </form>
-            {% endif %}
-            {% if d.status == 'ACTIVE' and not d.is_primary %}
-            <form method="post" action="{% url 'saas_client:domain_primary' d.id %}">
-              {% csrf_token %}
-              <button class="btn btn-ghost btn-sm" type="submit">Set Primary</button>
-            </form>
-            {% endif %}
-            {% if d.is_custom %}
-            <form method="post" action="{% url 'saas_client:domain_delete' d.id %}">
-              {% csrf_token %}
-              <button class="btn btn-danger btn-sm" type="submit">Remove</button>
-            </form>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="help">No domains registered yet.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="card-header">
+      <div>
+        <h2>Configured Domains</h2>
+        <p>Verify DNS records, choose your primary domain, or remove custom hostnames.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Domain</th><th>Type</th><th>Status</th><th>Primary</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for d in domains %}
+          <tr>
+            <td><code>{{ d.domain }}</code></td>
+            <td>{% if d.is_custom %}Custom{% else %}Default{% endif %}</td>
+            <td><span class="badge badge-{{ d.status|lower }}">{{ d.get_status_display }}</span></td>
+            <td>{% if d.is_primary %}<span class="badge badge-active">Primary</span>{% else %}No{% endif %}</td>
+            <td>
+              <div class="inline">
+                {% if d.is_custom and d.status == 'PENDING_DNS' %}
+                <form method="post" action="{% url 'saas_client:domain_verify' d.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-success btn-sm" type="submit">Verify DNS</button>
+                </form>
+                {% endif %}
+                {% if d.status == 'ACTIVE' and not d.is_primary %}
+                <form method="post" action="{% url 'saas_client:domain_primary' d.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-ghost btn-sm" type="submit">Set Primary</button>
+                </form>
+                {% endif %}
+                {% if d.is_custom %}
+                <form method="post" action="{% url 'saas_client:domain_delete' d.id %}">
+                  {% csrf_token %}
+                  <button class="btn btn-danger btn-sm" type="submit">Remove</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="help">No domains registered yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div class="card">
-    <h2>Add Custom Domain</h2>
-    <p class="help">Point a <code>CNAME</code> record from your domain to <code>{{ default_domain }}</code>.</p>
+    <div class="card-header">
+      <div>
+        <h2>Add Custom Domain</h2>
+        <p>Point a <code>CNAME</code> record from your domain to <code>{{ default_domain }}</code>.</p>
+      </div>
+    </div>
     <form method="post">
       {% csrf_token %}
       {% for field in form %}
-        <div class="form-row">
-          <label>{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
-        </div>
+        {% if field.field.widget.input_type == 'checkbox' %}
+          <div class="form-row">
+            <div class="form-check-inline-row">
+              {{ field }}
+              <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+              </div>
+            </div>
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% else %}
+          <div class="form-row">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% endif %}
       {% endfor %}
-      <button class="btn btn-primary" type="submit" {% if not usage.can_add_custom_domain %}disabled{% endif %}>
+      <button class="btn btn-primary" type="submit" style="width:100%;" {% if not usage.can_add_custom_domain %}disabled{% endif %}>
         Add Custom Domain
       </button>
       {% if not usage.can_add_custom_domain %}
-        <div class="help" style="color:#dc2626;margin-top:8px;">
+        <div class="help" style="color:#be123c; margin-top:10px;">
           Upgrade your plan to unlock custom domains (<a href="{% url 'saas_client:subscription' %}">view plans</a>).
         </div>
       {% endif %}

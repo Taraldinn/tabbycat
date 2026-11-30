@@ -4,7 +4,7 @@
 <div class="topbar">
   <div>
     <h1>Tenant Database Management</h1>
-    <div class="help">Each organization runs in its own isolated PostgreSQL schema (<code>tenant_&lt;slug&gt;</code>).</div>
+    <p class="page-subtitle">Each organization runs in its own isolated PostgreSQL schema (<code>tenant_&lt;slug&gt;</code>).</p>
   </div>
   <form method="post" action="{% url 'saas_admin:database_migrate_all' %}">
     {% csrf_token %}
@@ -13,39 +13,43 @@
 </div>
 
 <div class="card">
-  <table>
-    <thead>
-      <tr><th>Organization</th><th>Schema</th><th>Exists</th><th>Tables</th><th>Tournaments</th><th>Size</th><th>Last Migrated</th><th>Actions</th></tr>
-    </thead>
-    <tbody>
-      {% for row in db_rows %}
-      <tr>
-        <td><a href="{% url 'saas_admin:organization_detail' row.org.id %}">{{ row.org.name }}</a></td>
-        <td><code>{{ row.org.schema_name }}</code></td>
-        <td>{% if row.stats.exists %}Yes{% else %}No{% endif %}</td>
-        <td>{{ row.stats.table_count }}</td>
-        <td>{{ row.stats.tournament_count }}</td>
-        <td>{{ row.stats.size_mb }} MB</td>
-        <td>{{ row.org.last_migrated_at|date:"Y-m-d H:i"|default:"—" }}</td>
-        <td class="inline">
-          {% if not row.org.db_provisioned %}
-          <form method="post" action="{% url 'saas_admin:database_provision' row.org.id %}">
-            {% csrf_token %}
-            <button class="btn btn-success btn-sm" type="submit">Provision</button>
-          </form>
-          {% else %}
-          <form method="post" action="{% url 'saas_admin:database_migrate' row.org.id %}">
-            {% csrf_token %}
-            <button class="btn btn-ghost btn-sm" type="submit">Migrate</button>
-          </form>
-          {% endif %}
-          <a class="btn btn-ghost btn-sm" href="{% url 'saas_admin:database_inspect' row.org.id %}">Inspect</a>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="8" class="help">No tenant schemas found.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Organization</th><th>Schema</th><th>Exists</th><th>Tables</th><th>Tournaments</th><th>Size</th><th>Last Migrated</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for row in db_rows %}
+        <tr>
+          <td><a href="{% url 'saas_admin:organization_detail' row.org.id %}"><strong>{{ row.org.name }}</strong></a></td>
+          <td><code>{{ row.org.schema_name }}</code></td>
+          <td>{% if row.stats.exists %}<span class="badge badge-active">Yes</span>{% else %}<span class="badge badge-pending">No</span>{% endif %}</td>
+          <td>{{ row.stats.table_count }}</td>
+          <td>{{ row.stats.tournament_count }}</td>
+          <td>{{ row.stats.size_mb }} MB</td>
+          <td>{{ row.org.last_migrated_at|date:"Y-m-d H:i"|default:"—" }}</td>
+          <td>
+            <div class="inline">
+              {% if not row.org.db_provisioned %}
+              <form method="post" action="{% url 'saas_admin:database_provision' row.org.id %}">
+                {% csrf_token %}
+                <button class="btn btn-success btn-sm" type="submit">Provision</button>
+              </form>
+              {% else %}
+              <form method="post" action="{% url 'saas_admin:database_migrate' row.org.id %}">
+                {% csrf_token %}
+                <button class="btn btn-ghost btn-sm" type="submit">Migrate</button>
+              </form>
+              {% endif %}
+              <a class="btn btn-ghost btn-sm" href="{% url 'saas_admin:database_inspect' row.org.id %}">Inspect</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="help">No tenant schemas found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

@@ -1,51 +1,343 @@
 {% extends "saas_admin/base.html" %}
 {% block title %}Platform Settings | Tabbycat SaaS Admin{% endblock %}
 {% block content %}
-<div class="topbar"><h1>Platform Settings, Payments &amp; Global SMTP</h1></div>
-<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:1.5rem; align-items:start;">
-  <div class="card">
-    <h2 style="margin-top:0;">Platform &amp; Global SMTP Configuration</h2>
-    <p class="muted" style="margin-top:0;">
-      Global SMTP settings apply automatically to every organization and package in Tabbycat's core mailing system.
-      Leave <strong>SMTP Host</strong> blank to use the server's <code>EMAIL_HOST</code> environment variables.
-    </p>
-    <form method="post">
-      {% csrf_token %}
-      {% for field in form %}
-        {% if field.name == 'footer_brand_name' %}
-          <hr style="margin:1.5rem 0; border:none; border-top:1px solid #e2e8f0;">
-          <h3 style="margin:0 0 0.5rem;">Dynamic Footer Configuration</h3>
-          <p class="muted" style="margin-top:0; font-size:0.9rem;">
-            Controls the footer on both the SaaS landing page and all tenant tournament sites.
-          </p>
-        {% endif %}
-        <div class="form-row">
-          <label>{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}<div class="muted" style="font-size:0.85rem;">{{ field.help_text }}</div>{% endif %}
-          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
-        </div>
-      {% endfor %}
-      <button class="btn btn-primary" type="submit">Save Settings</button>
-    </form>
-  </div>
+<style>
+  .settings-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 1024px) {
+    .settings-layout { grid-template-columns: 1fr; }
+  }
+  .settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+  }
+  @media (max-width: 680px) {
+    .settings-grid { grid-template-columns: 1fr; }
+  }
+  .settings-grid .form-row { margin-bottom: 0; }
+  .settings-span-2 { grid-column: 1 / -1; }
+  .settings-card-header {
+    padding-bottom: 0.85rem;
+    margin-bottom: 1.15rem;
+    border-bottom: 1px solid #e9ecef;
+  }
+  .settings-card-header h2 { margin: 0 0 0.25rem; font-size: 17px; }
+  .settings-card-header p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .settings-subhead {
+    grid-column: 1 / -1;
+    margin: 0.5rem 0 0;
+    padding-top: 0.9rem;
+    border-top: 1px dashed #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .field-errors {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 0.3rem;
+    background: #fdf0f5;
+    border: 1px solid #f3a8c4;
+    color: #960f43;
+    font-size: 12px;
+  }
+  .field-errors ul { margin: 0; padding-left: 16px; }
+  .settings-sticky-aside { position: sticky; top: 20px; }
+  .settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding-top: 4px;
+  }
+  .settings-actions .btn-primary { padding: 10px 22px; font-size: 14px; }
+</style>
 
-  <div class="card">
-    <h2 style="margin-top:0;">Test Global SMTP</h2>
-    <p class="muted" style="margin-top:0;">
-      Send a test message using the currently saved global SMTP configuration (Admin UI or environment variables).
+<div class="topbar">
+  <div>
+    <h1>Platform Settings, Payments &amp; Global SMTP</h1>
+    <p class="muted" style="margin:4px 0 0; font-size:13px;">
+      Manage organization onboarding, manual payment channels, global email delivery, and shared footer branding.
     </p>
+  </div>
+</div>
+
+<div class="settings-layout">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="msg msg-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="card">
+      <div class="settings-card-header">
+        <h2>Registration &amp; Trial Policy</h2>
+        <p>Control how new organizations sign up and whether active subscriptions are strictly enforced.</p>
+      </div>
+      <div class="settings-grid">
+        <div class="form-row">
+          <label for="{{ form.registration_mode.id_for_label }}">{{ form.registration_mode.label }}</label>
+          {{ form.registration_mode }}
+          {% if form.registration_mode.help_text %}<div class="help">{{ form.registration_mode.help_text }}</div>{% endif %}
+          {% if form.registration_mode.errors %}<div class="field-errors">{{ form.registration_mode.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.default_trial_days.id_for_label }}">{{ form.default_trial_days.label }}</label>
+          {{ form.default_trial_days }}
+          {% if form.default_trial_days.help_text %}<div class="help">{{ form.default_trial_days.help_text }}</div>{% endif %}
+          {% if form.default_trial_days.errors %}<div class="field-errors">{{ form.default_trial_days.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <div class="form-check-inline-row">
+            {{ form.enforce_subscription_access }}
+            <div>
+              <label for="{{ form.enforce_subscription_access.id_for_label }}">{{ form.enforce_subscription_access.label }}</label>
+              {% if form.enforce_subscription_access.help_text %}<div class="help">{{ form.enforce_subscription_access.help_text }}</div>{% endif %}
+            </div>
+          </div>
+          {% if form.enforce_subscription_access.errors %}<div class="field-errors">{{ form.enforce_subscription_access.errors }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="settings-card-header">
+        <h2>Payment Methods &amp; Instructions</h2>
+        <p>Account numbers and transfer instructions shown to organizations on the billing page.</p>
+      </div>
+      <div class="settings-grid">
+        <div class="form-row">
+          <label for="{{ form.bkash_number.id_for_label }}">{{ form.bkash_number.label }}</label>
+          {{ form.bkash_number }}
+          {% if form.bkash_number.errors %}<div class="field-errors">{{ form.bkash_number.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.nagad_number.id_for_label }}">{{ form.nagad_number.label }}</label>
+          {{ form.nagad_number }}
+          {% if form.nagad_number.errors %}<div class="field-errors">{{ form.nagad_number.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.rocket_number.id_for_label }}">{{ form.rocket_number.label }}</label>
+          {{ form.rocket_number }}
+          {% if form.rocket_number.errors %}<div class="field-errors">{{ form.rocket_number.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.bank_details.id_for_label }}">{{ form.bank_details.label }}</label>
+          {{ form.bank_details }}
+          {% if form.bank_details.errors %}<div class="field-errors">{{ form.bank_details.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.payment_instructions.id_for_label }}">{{ form.payment_instructions.label }}</label>
+          {{ form.payment_instructions }}
+          {% if form.payment_instructions.errors %}<div class="field-errors">{{ form.payment_instructions.errors }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="settings-card-header">
+        <h2>Global SMTP Configuration</h2>
+        <p>
+          Global SMTP settings apply automatically to every organization and package in Tabbycat's core mailing system.
+          Leave <strong>SMTP Host</strong> blank to use the server's <code>EMAIL_HOST</code> environment variables.
+        </p>
+      </div>
+      <div class="settings-grid">
+        <div class="form-row settings-span-2">
+          <div class="form-check-inline-row">
+            {{ form.smtp_enabled }}
+            <div>
+              <label for="{{ form.smtp_enabled.id_for_label }}">{{ form.smtp_enabled.label }}</label>
+              {% if form.smtp_enabled.help_text %}<div class="help">{{ form.smtp_enabled.help_text }}</div>{% endif %}
+            </div>
+          </div>
+          {% if form.smtp_enabled.errors %}<div class="field-errors">{{ form.smtp_enabled.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.smtp_host.id_for_label }}">{{ form.smtp_host.label }}</label>
+          {{ form.smtp_host }}
+          {% if form.smtp_host.help_text %}<div class="help">{{ form.smtp_host.help_text }}</div>{% endif %}
+          {% if form.smtp_host.errors %}<div class="field-errors">{{ form.smtp_host.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.smtp_port.id_for_label }}">{{ form.smtp_port.label }}</label>
+          {{ form.smtp_port }}
+          {% if form.smtp_port.errors %}<div class="field-errors">{{ form.smtp_port.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <div class="form-check-inline-row">
+            {{ form.smtp_use_tls }}
+            <label for="{{ form.smtp_use_tls.id_for_label }}">{{ form.smtp_use_tls.label }}</label>
+          </div>
+          {% if form.smtp_use_tls.errors %}<div class="field-errors">{{ form.smtp_use_tls.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <div class="form-check-inline-row">
+            {{ form.smtp_use_ssl }}
+            <label for="{{ form.smtp_use_ssl.id_for_label }}">{{ form.smtp_use_ssl.label }}</label>
+          </div>
+          {% if form.smtp_use_ssl.errors %}<div class="field-errors">{{ form.smtp_use_ssl.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.smtp_username.id_for_label }}">{{ form.smtp_username.label }}</label>
+          {{ form.smtp_username }}
+          {% if form.smtp_username.errors %}<div class="field-errors">{{ form.smtp_username.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.smtp_password.id_for_label }}">{{ form.smtp_password.label }}</label>
+          {{ form.smtp_password }}
+          {% if form.smtp_password.errors %}<div class="field-errors">{{ form.smtp_password.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.smtp_from_email.id_for_label }}">{{ form.smtp_from_email.label }}</label>
+          {{ form.smtp_from_email }}
+          {% if form.smtp_from_email.help_text %}<div class="help">{{ form.smtp_from_email.help_text }}</div>{% endif %}
+          {% if form.smtp_from_email.errors %}<div class="field-errors">{{ form.smtp_from_email.errors }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="settings-card-header">
+        <h2>Dynamic Footer Configuration</h2>
+        <p>Controls the footer on both the SaaS landing page and all tenant tournament sites.</p>
+      </div>
+      <div class="settings-grid">
+        <div class="form-row">
+          <label for="{{ form.footer_brand_name.id_for_label }}">{{ form.footer_brand_name.label }}</label>
+          {{ form.footer_brand_name }}
+          {% if form.footer_brand_name.help_text %}<div class="help">{{ form.footer_brand_name.help_text }}</div>{% endif %}
+          {% if form.footer_brand_name.errors %}<div class="field-errors">{{ form.footer_brand_name.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_tagline.id_for_label }}">{{ form.footer_tagline.label }}</label>
+          {{ form.footer_tagline }}
+          {% if form.footer_tagline.help_text %}<div class="help">{{ form.footer_tagline.help_text }}</div>{% endif %}
+          {% if form.footer_tagline.errors %}<div class="field-errors">{{ form.footer_tagline.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.footer_description.id_for_label }}">{{ form.footer_description.label }}</label>
+          {{ form.footer_description }}
+          {% if form.footer_description.help_text %}<div class="help">{{ form.footer_description.help_text }}</div>{% endif %}
+          {% if form.footer_description.errors %}<div class="field-errors">{{ form.footer_description.errors }}</div>{% endif %}
+        </div>
+
+        <div class="settings-subhead">Promo &amp; Organisation Columns</div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.footer_promo_heading.id_for_label }}">{{ form.footer_promo_heading.label }}</label>
+          {{ form.footer_promo_heading }}
+          {% if form.footer_promo_heading.help_text %}<div class="help">{{ form.footer_promo_heading.help_text }}</div>{% endif %}
+          {% if form.footer_promo_heading.errors %}<div class="field-errors">{{ form.footer_promo_heading.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.footer_promo_text.id_for_label }}">{{ form.footer_promo_text.label }}</label>
+          {{ form.footer_promo_text }}
+          {% if form.footer_promo_text.help_text %}<div class="help">{{ form.footer_promo_text.help_text }}</div>{% endif %}
+          {% if form.footer_promo_text.errors %}<div class="field-errors">{{ form.footer_promo_text.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_org_heading.id_for_label }}">{{ form.footer_org_heading.label }}</label>
+          {{ form.footer_org_heading }}
+          {% if form.footer_org_heading.help_text %}<div class="help">{{ form.footer_org_heading.help_text }}</div>{% endif %}
+          {% if form.footer_org_heading.errors %}<div class="field-errors">{{ form.footer_org_heading.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_org_name.id_for_label }}">{{ form.footer_org_name.label }}</label>
+          {{ form.footer_org_name }}
+          {% if form.footer_org_name.help_text %}<div class="help">{{ form.footer_org_name.help_text }}</div>{% endif %}
+          {% if form.footer_org_name.errors %}<div class="field-errors">{{ form.footer_org_name.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.footer_org_url.id_for_label }}">{{ form.footer_org_url.label }}</label>
+          {{ form.footer_org_url }}
+          {% if form.footer_org_url.help_text %}<div class="help">{{ form.footer_org_url.help_text }}</div>{% endif %}
+          {% if form.footer_org_url.errors %}<div class="field-errors">{{ form.footer_org_url.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <label for="{{ form.footer_org_text.id_for_label }}">{{ form.footer_org_text.label }}</label>
+          {{ form.footer_org_text }}
+          {% if form.footer_org_text.help_text %}<div class="help">{{ form.footer_org_text.help_text }}</div>{% endif %}
+          {% if form.footer_org_text.errors %}<div class="field-errors">{{ form.footer_org_text.errors }}</div>{% endif %}
+        </div>
+
+        <div class="settings-subhead">Links, Support &amp; Credits</div>
+        <div class="form-row">
+          <label for="{{ form.footer_support_email.id_for_label }}">{{ form.footer_support_email.label }}</label>
+          {{ form.footer_support_email }}
+          {% if form.footer_support_email.help_text %}<div class="help">{{ form.footer_support_email.help_text }}</div>{% endif %}
+          {% if form.footer_support_email.errors %}<div class="field-errors">{{ form.footer_support_email.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_support_url.id_for_label }}">{{ form.footer_support_url.label }}</label>
+          {{ form.footer_support_url }}
+          {% if form.footer_support_url.help_text %}<div class="help">{{ form.footer_support_url.help_text }}</div>{% endif %}
+          {% if form.footer_support_url.errors %}<div class="field-errors">{{ form.footer_support_url.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_docs_url.id_for_label }}">{{ form.footer_docs_url.label }}</label>
+          {{ form.footer_docs_url }}
+          {% if form.footer_docs_url.help_text %}<div class="help">{{ form.footer_docs_url.help_text }}</div>{% endif %}
+          {% if form.footer_docs_url.errors %}<div class="field-errors">{{ form.footer_docs_url.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_github_url.id_for_label }}">{{ form.footer_github_url.label }}</label>
+          {{ form.footer_github_url }}
+          {% if form.footer_github_url.help_text %}<div class="help">{{ form.footer_github_url.help_text }}</div>{% endif %}
+          {% if form.footer_github_url.errors %}<div class="field-errors">{{ form.footer_github_url.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_facebook_url.id_for_label }}">{{ form.footer_facebook_url.label }}</label>
+          {{ form.footer_facebook_url }}
+          {% if form.footer_facebook_url.help_text %}<div class="help">{{ form.footer_facebook_url.help_text }}</div>{% endif %}
+          {% if form.footer_facebook_url.errors %}<div class="field-errors">{{ form.footer_facebook_url.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row">
+          <label for="{{ form.footer_copyright.id_for_label }}">{{ form.footer_copyright.label }}</label>
+          {{ form.footer_copyright }}
+          {% if form.footer_copyright.help_text %}<div class="help">{{ form.footer_copyright.help_text }}</div>{% endif %}
+          {% if form.footer_copyright.errors %}<div class="field-errors">{{ form.footer_copyright.errors }}</div>{% endif %}
+        </div>
+        <div class="form-row settings-span-2">
+          <div class="form-check-inline-row">
+            {{ form.footer_show_tabbycat_credits }}
+            <div>
+              <label for="{{ form.footer_show_tabbycat_credits.id_for_label }}">{{ form.footer_show_tabbycat_credits.label }}</label>
+              {% if form.footer_show_tabbycat_credits.help_text %}<div class="help">{{ form.footer_show_tabbycat_credits.help_text }}</div>{% endif %}
+            </div>
+          </div>
+          {% if form.footer_show_tabbycat_credits.errors %}<div class="field-errors">{{ form.footer_show_tabbycat_credits.errors }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-actions">
+      <button class="btn btn-primary" type="submit">Save Settings</button>
+    </div>
+  </form>
+
+  <div class="card settings-sticky-aside">
+    <div class="settings-card-header">
+      <h2>Test Global SMTP</h2>
+      <p>Send a test message using the currently saved global SMTP configuration (Admin UI or environment variables).</p>
+    </div>
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="test_smtp">
       {% for field in test_form %}
         <div class="form-row">
-          <label>{{ field.label }}</label>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
           {{ field }}
-          {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+          {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
         </div>
       {% endfor %}
-      <button class="btn btn-secondary" type="submit">Send Test Email</button>
+      <button class="btn btn-secondary" type="submit" style="width:100%;">Send Test Email</button>
     </form>
   </div>
 </div>

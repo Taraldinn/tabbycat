@@ -2,7 +2,10 @@
 {% block title %}Edit Package | Tabbycat SaaS Admin{% endblock %}
 {% block content %}
 <div class="topbar">
-  <h1>Edit Package: {{ plan.name }}</h1>
+  <div>
+    <h1>Edit Package: {{ plan.name }}</h1>
+    <p class="page-subtitle">Update pricing, limits, and lifecycle rules for <code>{{ plan.slug }}</code>.</p>
+  </div>
   <a class="btn btn-ghost" href="{% url 'saas_admin:plans' %}">Back to Packages</a>
 </div>
 <div class="card">
@@ -11,27 +14,30 @@
     {% if form.non_field_errors %}
       <div class="msg msg-error">{{ form.non_field_errors }}</div>
     {% endif %}
-    <div class="grid" style="grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); margin-bottom:8px;">
+    <div class="form-grid-2" style="margin-bottom:20px;">
       {% for field in form %}
         {% if field.field.widget.input_type == 'checkbox' %}
-          <div class="form-row" style="display:flex;align-items:center;">
+          <div class="form-row" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:center;">
             <div class="form-check-inline-row">
               {{ field }}
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             </div>
-            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
         {% else %}
-          <div class="form-row" data-field-name="{{ field.name }}">
+          <div class="form-row" data-field-name="{{ field.name }}" style="margin-bottom:0;">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
             {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
-            {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+            {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
           </div>
         {% endif %}
       {% endfor %}
     </div>
-    <button class="btn btn-primary" type="submit">Save Package</button>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <a class="btn btn-ghost" href="{% url 'saas_admin:plans' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Save Package</button>
+    </div>
   </form>
 </div>
 {% endblock %}
