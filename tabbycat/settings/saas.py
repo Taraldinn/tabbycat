@@ -84,7 +84,9 @@ if os.environ.get('DEFAULT_FROM_EMAIL'):
 # Cloudflare R2 / S3-Compatible Object Storage (Static Files & Media / Images)
 # ==============================================================================
 _s3_bucket = (os.environ.get('R2_BUCKET_NAME') or os.environ.get('AWS_STORAGE_BUCKET_NAME') or '').strip()
-_s3_endpoint = (os.environ.get('R2_ENDPOINT_URL') or os.environ.get('AWS_S3_ENDPOINT_URL') or '').strip()
+_s3_endpoint = (os.environ.get('R2_ENDPOINT_URL') or os.environ.get('AWS_S3_ENDPOINT_URL') or '').strip().rstrip('/')
+if _s3_bucket and _s3_endpoint.endswith(f'/{_s3_bucket}'):
+    _s3_endpoint = _s3_endpoint[: -(len(_s3_bucket) + 1)]
 _s3_access_key = (os.environ.get('R2_ACCESS_KEY_ID') or os.environ.get('AWS_ACCESS_KEY_ID') or '').strip()
 _s3_secret_key = (os.environ.get('R2_SECRET_ACCESS_KEY') or os.environ.get('AWS_SECRET_ACCESS_KEY') or '').strip()
 _s3_region = (os.environ.get('R2_REGION') or os.environ.get('AWS_S3_REGION_NAME') or 'auto').strip()
