@@ -50,7 +50,7 @@
       ],
       "commands": [
         "npm run build",
-        "python ./tabbycat/manage.py collectstatic --noinput -v 0"
+        "IN_DOCKER=1 DISABLE_SENTRY=1 python ./tabbycat/manage.py collectstatic --noinput -v 0"
       ]
     }
   },
