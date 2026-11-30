@@ -40,9 +40,10 @@ RUN npm ci --no-audit --no-fund --loglevel=error
 # Copy application source last so code edits skip dependency installs
 COPY . /tcd/
 
-# Compile static files
-RUN npm run build \
-    && python ./tabbycat/manage.py collectstatic --noinput -v 0
+# Compile static files and ensure startup scripts are executable
+RUN chmod +x ./bin/docker-*.sh \
+    && npm run build \
+    && DISABLE_SENTRY=1 python ./tabbycat/manage.py collectstatic --noinput -v 0
 
 EXPOSE 8000
 CMD ["./bin/docker-run-honcho.sh"]
