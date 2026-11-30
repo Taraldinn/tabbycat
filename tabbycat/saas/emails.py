@@ -1,5 +1,6 @@
 import logging
 import re
+import threading
 from html import unescape
 from typing import Iterable, List, Optional
 
@@ -120,9 +121,21 @@ def _send_saas_email(
             to=recipients,
         )
         msg.attach_alternative(html_body, 'text/html')
-        return msg.send(fail_silently=False)
+
+        backend_path = (getattr(settings, 'EMAIL_BACKEND', '') or '').lower()
+        if any(name in backend_path for name in ('locmem', 'dummy', 'console')):
+            return msg.send(fail_silently=False)
+
+        def _deliver():
+            try:
+                msg.send(fail_silently=False)
+            except Exception:
+                logger.exception("Failed to send SaaS email '%s' to %s", subject, recipients)
+
+        threading.Thread(target=_deliver, name=f"saas-email-{template_name}", daemon=True).start()
+        return 1
     except Exception:
-        logger.exception("Failed to send SaaS email '%s' to %s", subject, recipients)
+        logger.exception("Failed to prepare SaaS email '%s' to %s", subject, recipients)
         return 0
 
 

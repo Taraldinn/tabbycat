@@ -68,7 +68,7 @@ class SaaSEmailBackend(DjangoSMTPEmailBackend):
                 use_tls = False if use_ssl else bool(config.smtp_use_tls)
 
         if timeout is None:
-            timeout = getattr(settings, 'EMAIL_TIMEOUT', None) or 15
+            timeout = getattr(settings, 'EMAIL_TIMEOUT', None) or 10
 
         super().__init__(
             host=host,
