@@ -60,12 +60,15 @@ class SaaSEmailBackend(DjangoSMTPEmailBackend):
         if config and getattr(config, 'smtp_host', '').strip():
             host = host or config.smtp_host.strip()
             port = port if port is not None else (config.smtp_port or 587)
-            username = config.smtp_username if username is None else username
+            username = config.smtp_username.strip() if username is None else username
             password = config.smtp_password if password is None else password
             if use_ssl is None:
                 use_ssl = bool(config.smtp_use_ssl)
             if use_tls is None:
                 use_tls = False if use_ssl else bool(config.smtp_use_tls)
+
+        if timeout is None:
+            timeout = getattr(settings, 'EMAIL_TIMEOUT', None) or 15
 
         super().__init__(
             host=host,

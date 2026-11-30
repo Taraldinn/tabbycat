@@ -159,6 +159,14 @@ class PlatformConfigForm(forms.ModelForm):
             return self.instance.smtp_password
         return pw
 
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('smtp_use_tls') and cleaned.get('smtp_use_ssl'):
+            raise forms.ValidationError(
+                "Enable either SMTP Use TLS (typically port 587) or SMTP Use SSL (typically port 465), not both."
+            )
+        return cleaned
+
 
 class TestSMTPForm(forms.Form):
     recipient_email = forms.EmailField(label='Test Recipient Email')

@@ -612,16 +612,26 @@ def platform_settings(request):
         if test_form.is_valid():
             recipient = test_form.cleaned_data['recipient_email']
             try:
+                from django.conf import settings as django_settings
                 from django.core.mail import send_mail
                 from saas.email_backend import get_global_from_email
-                send_mail(
-                    subject='Tabbycat SaaS Global SMTP Test',
-                    message='Global SMTP email settings are working for all Tabbycat organizations and packages.',
-                    from_email=get_global_from_email(),
-                    recipient_list=[recipient],
-                    fail_silently=False,
-                )
-                messages.success(request, f"Test email sent to {recipient}.")
+
+                if not config.smtp_enabled:
+                    messages.warning(request, "Global SMTP is disabled. Enable 'SMTP enabled' and save settings first.")
+                elif not (config.smtp_host or '').strip() and not getattr(django_settings, 'EMAIL_HOST', ''):
+                    messages.error(request, "SMTP host is not configured in Platform Settings or EMAIL_HOST environment variables.")
+                else:
+                    sent = send_mail(
+                        subject='Tabbycat SaaS Global SMTP Test',
+                        message='Global SMTP email settings are working for all Tabbycat organizations and packages.',
+                        from_email=get_global_from_email(),
+                        recipient_list=[recipient],
+                        fail_silently=False,
+                    )
+                    if sent:
+                        messages.success(request, f"Test email sent to {recipient}.")
+                    else:
+                        messages.warning(request, "Test email was not sent (backend returned 0).")
             except Exception as exc:
                 messages.error(request, f"SMTP test failed: {exc}")
             return redirect('saas_admin:settings')
