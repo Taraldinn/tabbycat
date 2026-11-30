@@ -20,7 +20,8 @@ python ./manage.py migrate_tenants
 
 # Upload compiled static files to Cloudflare R2 / S3 if configured
 if { [ -n "$R2_BUCKET_NAME" ] || [ -n "$AWS_STORAGE_BUCKET_NAME" ]; } && [ "${R2_SERVE_STATIC:-true}" != "false" ]; then
-    python ./manage.py collectstatic --noinput -v 0
+    echo "[startup] Uploading static files to Cloudflare R2 / S3..."
+    python ./manage.py collectstatic --noinput -v 1 || echo "[startup] WARNING: collectstatic to R2/S3 failed!"
 fi
 
 # Needed to ensure daphne works properly
