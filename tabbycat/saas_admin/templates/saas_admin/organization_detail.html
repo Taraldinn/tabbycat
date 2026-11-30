@@ -239,4 +239,18 @@
     </table>
   </div>
 </div>
+
+<div class="card" style="border-color:#fecdd3; background:#fff1f2;">
+  <div class="card-header" style="border-bottom-color:#fecdd3;">
+    <div>
+      <h2 style="color:#9f1239;">Danger Zone &mdash; Permanently Delete Organization</h2>
+      <p style="color:#9f1239;">This permanently deletes <strong>{{ org.name }}</strong>, all domains, payments, licenses, and drops schema <code>{{ org.schema_name }}</code>. This action cannot be undone.</p>
+    </div>
+  </div>
+  <form method="post" action="{% url 'saas_admin:organization_delete' org.id %}" onsubmit="return confirm('Permanently delete {{ org.name|escapejs }} and drop schema {{ org.schema_name|escapejs }}?');" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+    {% csrf_token %}
+    <input type="text" name="confirm_slug" placeholder="Type '{{ org.slug }}' to confirm" required style="flex:1 1 260px; max-width:340px; margin:0; background:#ffffff;">
+    <button class="btn btn-danger" type="submit">Permanently Delete Organization</button>
+  </form>
+</div>
 {% endblock %}

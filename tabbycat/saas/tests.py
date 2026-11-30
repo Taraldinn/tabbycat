@@ -1068,6 +1068,41 @@ class SlugAvailabilityAndFormsTestCase(SaaSBaseTransactionTestCase):
             self.assertEqual(mock_client.put_object.call_args.kwargs['Key'], 'static/app.js')
             self.assertIn('1 unchanged, 1 to upload', out.getvalue())
 
+    def test_admin_permanently_delete_organization(self):
+        from saas.models import SaaSAuditLog
+        from saas.schema import create_schema, schema_exists
+
+        admin_user = User.objects.create_superuser(
+            username='deladmin', email='deladmin@example.com', password='adminpassword'
+        )
+        org = Organization.objects.create(name='Delete Me Org', slug='deleteme', owner=self.owner)
+        org.ensure_system_domain()
+        create_schema(org.schema_name)
+        self.assertTrue(schema_exists(org.schema_name))
+
+        self.client.force_login(admin_user)
+
+        # Wrong confirmation slug keeps organization and schema intact
+        bad_resp = self.client.post(
+            f'/organizations/{org.id}/delete/',
+            {'confirm_slug': 'wrong-slug'},
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(bad_resp.status_code, 302)
+        self.assertTrue(Organization.objects.filter(pk=org.id).exists())
+        self.assertTrue(schema_exists(org.schema_name))
+
+        # Matching confirmation slug permanently deletes organization & drops schema
+        ok_resp = self.client.post(
+            f'/organizations/{org.id}/delete/',
+            {'confirm_slug': 'deleteme'},
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(ok_resp.status_code, 302)
+        self.assertFalse(Organization.objects.filter(pk=org.id).exists())
+        self.assertFalse(schema_exists(org.schema_name))
+        self.assertTrue(SaaSAuditLog.objects.filter(action='org.deleted', details__slug='deleteme').exists())
+
 
 @override_settings(
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',

@@ -428,6 +428,33 @@ def organization_status_action(request, org_id):
 
 
 @saas_owner_required
+@require_POST
+def organization_delete(request, org_id):
+    org = get_object_or_404(Organization, pk=org_id)
+    confirm = (request.POST.get('confirm_slug') or '').strip().lower()
+    if confirm != org.slug:
+        messages.error(request, f"Confirmation mismatch. Type '{org.slug}' to permanently delete '{org.name}'.")
+        return redirect('saas_admin:organization_detail', org_id=org.id)
+
+    org_name = org.name
+    org_slug = org.slug
+    schema_name = org.schema_name
+    drop_tenant_schema(schema_name)
+    org.delete()
+    SaaSAuditLog.objects.create(
+        actor=request.user,
+        organization=None,
+        action='org.deleted',
+        details={'name': org_name, 'slug': org_slug, 'schema_name': schema_name},
+    )
+    messages.warning(
+        request,
+        f"Permanently deleted organization '{org_name}' ({org_slug}) and dropped schema '{schema_name}'.",
+    )
+    return redirect('saas_admin:organizations')
+
+
+@saas_owner_required
 def database_management(request):
     from saas.backup import get_retention_days, is_s3_backup_enabled, list_database_backups
 

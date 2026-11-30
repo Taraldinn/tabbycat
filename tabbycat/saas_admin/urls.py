@@ -14,6 +14,7 @@ _admin_patterns = [
     path('organizations/create/', views.organization_create, name='organization_create'),
     path('organizations/<int:org_id>/', views.organization_detail, name='organization_detail'),
     path('organizations/<int:org_id>/action/', views.organization_status_action, name='organization_action'),
+    path('organizations/<int:org_id>/delete/', views.organization_delete, name='organization_delete'),
     path('databases/', views.database_management, name='databases'),
     path('databases/backup/', views.database_backup, name='database_backup'),
     path('databases/backup/<str:filename>/download/', views.database_backup_download, name='database_backup_download'),
