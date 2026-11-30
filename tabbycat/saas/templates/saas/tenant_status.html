@@ -30,7 +30,9 @@
     <div class="code-badge">HTTP {{ status_code|default:"404" }}</div>
     <h1>{{ heading }}</h1>
     <p>{{ message }}</p>
-    {% if client_url %}
+    {% if back_url %}
+      <a class="btn-tc" href="{{ back_url }}">{{ back_label|default:"Go to Homepage" }}</a>
+    {% elif client_url %}
       <a class="btn-tc" href="{{ client_url }}">Go to Client Portal</a>
     {% endif %}
   </div>

@@ -21,3 +21,5 @@ _client_patterns = [
 urlpatterns = [
     path('', include((_client_patterns, 'saas_client'), namespace='saas_client')),
 ]
+
+handler404 = 'saas.error_views.page_not_found'

@@ -37,3 +37,5 @@ _admin_patterns = [
 urlpatterns = [
     path('', include((_admin_patterns, 'saas_admin'), namespace='saas_admin')),
 ]
+
+handler404 = 'saas.error_views.page_not_found'
