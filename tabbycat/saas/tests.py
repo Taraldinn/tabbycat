@@ -1015,6 +1015,59 @@ class SlugAvailabilityAndFormsTestCase(SaaSBaseTransactionTestCase):
         self.assertEqual(payment.status, PaymentRequest.Status.PENDING)
         self.assertTrue(payment.transaction_id.startswith('FREE-'))
 
+    def test_sync_static_r2_skips_unchanged_and_uploads_new(self):
+        import hashlib
+        import os
+        import sys
+        import tempfile
+        import types
+        from io import StringIO
+        from unittest.mock import MagicMock, patch
+        from django.core.management import call_command
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            unchanged_path = os.path.join(tmpdir, 'app.css')
+            changed_path = os.path.join(tmpdir, 'app.js')
+            with open(unchanged_path, 'wb') as f:
+                f.write(b'body{color:#000}')
+            with open(changed_path, 'wb') as f:
+                f.write(b'console.log(1);')
+
+            unchanged_md5 = hashlib.md5(b'body{color:#000}').hexdigest()
+            mock_client = MagicMock()
+            mock_paginator = MagicMock()
+            mock_paginator.paginate.return_value = [
+                {'Contents': [{'Key': 'static/app.css', 'ETag': f'"{unchanged_md5}"'}]}
+            ]
+            mock_client.get_paginator.return_value = mock_paginator
+
+            fake_boto3 = types.ModuleType('boto3')
+            fake_boto3.client = MagicMock(return_value=mock_client)
+            fake_botocore = types.ModuleType('botocore')
+            fake_botocore_config = types.ModuleType('botocore.config')
+            fake_botocore_config.Config = MagicMock()
+
+            out = StringIO()
+            with override_settings(
+                STATIC_ROOT=tmpdir,
+                AWS_STORAGE_BUCKET_NAME='test-bucket',
+                AWS_ACCESS_KEY_ID='key',
+                AWS_SECRET_ACCESS_KEY='secret',
+            ):
+                with patch.dict(
+                    sys.modules,
+                    {
+                        'boto3': fake_boto3,
+                        'botocore': fake_botocore,
+                        'botocore.config': fake_botocore_config,
+                    },
+                ):
+                    call_command('sync_static_r2', stdout=out)
+
+            self.assertEqual(mock_client.put_object.call_count, 1)
+            self.assertEqual(mock_client.put_object.call_args.kwargs['Key'], 'static/app.js')
+            self.assertIn('1 unchanged, 1 to upload', out.getvalue())
+
 
 @override_settings(
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
