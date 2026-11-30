@@ -48,7 +48,7 @@ if use_redis:
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
             "CONFIG": {
-                "hosts": [redis_url],
+                "hosts": [{"address": redis_url, "socket_timeout": 10}],
                 "group_expiry": 10800,
             },
         },
