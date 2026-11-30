@@ -6,6 +6,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from saas.emails import (
+    send_organization_status_email,
+    send_payment_reviewed_email,
+    send_registration_approved_email,
+    send_registration_rejected_email,
+    send_registration_welcome_email,
+    send_tenant_password_reset_email,
+)
 from saas.models import Organization, OrganizationDomain, PlatformConfig, SaaSAuditLog
 from saas.schema import (
     drop_tenant_schema,
@@ -72,9 +80,24 @@ def dashboard(request):
     pending_orgs = orgs.filter(status=Organization.Status.PENDING).count()
     suspended_orgs = orgs.filter(status=Organization.Status.SUSPENDED).count()
 
-    active_subs = OrganizationSubscription.objects.filter(
-        status__in=[OrganizationSubscription.Status.ACTIVE, OrganizationSubscription.Status.TRIAL]
-    ).count()
+    active_subs = (
+        Organization.objects.filter(
+            Q(
+                subscription__status__in=[
+                    OrganizationSubscription.Status.ACTIVE,
+                    OrganizationSubscription.Status.TRIAL,
+                ]
+            )
+            | Q(
+                tournament_grants__status__in=[
+                    TournamentPackageGrant.Status.AVAILABLE,
+                    TournamentPackageGrant.Status.IN_USE,
+                ]
+            )
+        )
+        .distinct()
+        .count()
+    )
     approved_revenue = (
         PaymentRequest.objects.filter(status=PaymentRequest.Status.APPROVED).aggregate(total=Sum('amount_bdt'))['total']
         or 0
@@ -162,10 +185,17 @@ def approve_registration(request, org_id):
             admin_password=temp_password,
         )
 
-    if not hasattr(org, 'subscription'):
-        trial_plan = SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order').first()
+    if not hasattr(org, 'subscription') and not org.tournament_grants.exists():
+        trial_plan = (
+            SubscriptionPlan.objects.filter(is_active=True, is_trial=True).order_by('sort_order').first()
+            or SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order').first()
+        )
         if trial_plan:
-            OrganizationSubscription.activate_for_plan(org, trial_plan, is_trial=trial_plan.is_trial)
+            if trial_plan.is_individual_package:
+                for _ in range(max(1, trial_plan.tournaments_granted)):
+                    TournamentPackageGrant.objects.create(organization=org, plan=trial_plan)
+            else:
+                OrganizationSubscription.activate_for_plan(org, trial_plan, is_trial=trial_plan.is_trial)
 
     SaaSAuditLog.objects.create(
         actor=request.user,
@@ -173,6 +203,7 @@ def approve_registration(request, org_id):
         action='org.registration_approved',
         details={'schema_name': org.schema_name},
     )
+    send_registration_approved_email(org, request=request)
     messages.success(
         request,
         f"Approved and provisioned '{org.name}' ({get_org_default_domain_for_request(request, org)}).",
@@ -195,6 +226,7 @@ def reject_registration(request, org_id):
         action='org.registration_rejected',
         details={'reason': reason},
     )
+    send_registration_rejected_email(org, reason=reason, request=request)
     messages.warning(request, f"Rejected registration for '{org.name}'.")
     return redirect('saas_admin:registrations')
 
@@ -216,7 +248,11 @@ def toggle_registration_mode(request):
 def organization_list(request):
     query = (request.GET.get('q') or '').strip()
     status_filter = (request.GET.get('status') or '').strip()
-    orgs = Organization.objects.select_related('owner', 'subscription__plan').all()
+    orgs = (
+        Organization.objects.select_related('owner', 'subscription__plan')
+        .prefetch_related('tournament_grants__plan', 'payment_requests__plan')
+        .all()
+    )
     if query:
         orgs = orgs.filter(Q(name__icontains=query) | Q(slug__icontains=query) | Q(contact_email__icontains=query))
     if status_filter:
@@ -224,6 +260,27 @@ def organization_list(request):
     org_list = list(orgs)
     for org in org_list:
         org.display_primary_domain = get_org_primary_domain_for_request(request, org)
+        grants = list(org.tournament_grants.all())
+        active_grants = [
+            g for g in grants
+            if g.status in {TournamentPackageGrant.Status.AVAILABLE, TournamentPackageGrant.Status.IN_USE}
+        ]
+        pending_payments = [
+            p for p in org.payment_requests.all()
+            if p.status == PaymentRequest.Status.PENDING
+        ]
+        org.pending_payment_count = len(pending_payments)
+        if active_grants:
+            avail = sum(1 for g in active_grants if g.status == TournamentPackageGrant.Status.AVAILABLE)
+            org.display_plan = f"{active_grants[-1].plan.name} ({avail} avail / {len(active_grants)} total)"
+        elif hasattr(org, 'subscription') and org.subscription.is_currently_valid():
+            org.display_plan = org.subscription.plan.name
+        elif pending_payments:
+            org.display_plan = f"Pending: {pending_payments[0].plan.name}"
+        elif grants:
+            org.display_plan = f"{grants[-1].plan.name} (Expired)"
+        else:
+            org.display_plan = "None"
     return render(request, 'saas_admin/organizations_list.html', {
         'organizations': org_list,
         'query': query,
@@ -276,6 +333,8 @@ def organization_create(request):
                 action='org.created',
                 details={'slug': org.slug, 'provisioned': org.db_provisioned},
             )
+            if org.db_provisioned:
+                send_registration_welcome_email(org, is_instant=True, request=request)
             messages.success(
                 request,
                 f"Created organization '{org.name}' ({get_org_default_domain_for_request(request, org)}).",
@@ -343,12 +402,14 @@ def organization_status_action(request, org_id):
         org.status = Organization.Status.SUSPENDED
         org.save(update_fields=['status', 'updated_at'])
         SaaSAuditLog.objects.create(actor=request.user, organization=org, action='org.suspended')
+        send_organization_status_email(org, action='suspend', request=request)
         messages.warning(request, f"Suspended '{org.name}'.")
     elif action == 'activate':
         org.status = Organization.Status.ACTIVE
         org.save(update_fields=['status', 'updated_at'])
         org.ensure_system_domain()
         SaaSAuditLog.objects.create(actor=request.user, organization=org, action='org.activated')
+        send_organization_status_email(org, action='activate', request=request)
         messages.success(request, f"Activated '{org.name}'.")
     elif action in ('assign_plan', 'grant_individual_package'):
         plan_id = request.POST.get('plan_id')
@@ -507,6 +568,7 @@ def database_reset_admin(request, org_id):
                 action='db.tenant_admin_reset',
                 details={'username': form.cleaned_data['username']},
             )
+            send_tenant_password_reset_email(org, username=form.cleaned_data['username'], request=request)
             messages.success(request, f"Updated tenant admin '{form.cleaned_data['username']}' inside {org.schema_name}.")
         else:
             messages.error(request, "Tenant schema is not provisioned yet.")
@@ -648,13 +710,22 @@ def payment_review(request, payment_id):
     note = (request.POST.get('admin_note') or '').strip()
     if action == 'approve':
         if payment.approve(request.user, admin_note=note):
+            send_payment_reviewed_email(payment, approved=True, request=request)
             messages.success(
                 request,
                 f"Approved {payment.get_payment_method_display()} payment {payment.transaction_id} for {payment.organization.name}.",
             )
+        else:
+            messages.info(request, f"Payment {payment.transaction_id} was already {payment.get_status_display().lower()}.")
     elif action == 'reject':
         if payment.reject(request.user, admin_note=note):
+            send_payment_reviewed_email(payment, approved=False, request=request)
             messages.warning(request, f"Rejected payment {payment.transaction_id}.")
+        else:
+            messages.info(request, f"Payment {payment.transaction_id} was already {payment.get_status_display().lower()}.")
+    next_url = (request.POST.get('next') or '').strip()
+    if next_url.startswith('/') and not next_url.startswith('//'):
+        return redirect(next_url)
     return redirect('saas_admin:payments')
 
 

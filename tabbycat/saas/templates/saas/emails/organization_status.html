@@ -1,0 +1,20 @@
+{% extends "saas/emails/base.html" %}
+{% block content %}
+{% if is_suspended %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#991b1b;">Workspace Suspended</h1>
+<p style="margin:0 0 14px;">
+  Your {{ brand_name }} workspace <strong>{{ org.name }}</strong> has been suspended by an administrator.
+</p>
+<p style="margin:0;">
+  Please contact support or check your <a href="{{ client_url }}" style="color:#2563eb;">Client Portal</a> for details.
+</p>
+{% else %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#166534;">Workspace Reactivated</h1>
+<p style="margin:0 0 14px;">
+  Your {{ brand_name }} workspace <strong>{{ org.name }}</strong> is active again.
+</p>
+<p style="margin:18px 0 0;">
+  <a href="{{ org_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">Open Workspace</a>
+</p>
+{% endif %}
+{% endblock %}

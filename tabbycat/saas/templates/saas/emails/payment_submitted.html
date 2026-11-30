@@ -1,0 +1,21 @@
+{% extends "saas/emails/base.html" %}
+{% block content %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#111827;">Payment Proof Received</h1>
+<p style="margin:0 0 14px;">
+  We have received your manual payment submission for <strong>{{ org.name }}</strong>. It is currently <strong>pending verification</strong>.
+</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; margin:16px 0;">
+  <tr>
+    <td style="padding:14px 18px; font-size:14px;">
+      <div><strong>Plan:</strong> {{ payment.plan.name }}</div>
+      <div><strong>Amount:</strong> {{ payment.amount_bdt }} BDT</div>
+      <div><strong>Method:</strong> {{ payment.get_payment_method_display }}</div>
+      <div><strong>Transaction ID:</strong> {{ payment.transaction_id }}</div>
+      <div><strong>Sender Number:</strong> {{ payment.sender_number }}</div>
+    </td>
+  </tr>
+</table>
+<p style="margin:18px 0 0;">
+  <a href="{{ subscription_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">View Billing Status</a>
+</p>
+{% endblock %}

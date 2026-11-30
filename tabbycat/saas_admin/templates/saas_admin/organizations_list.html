@@ -33,7 +33,12 @@
           <td><a href="{% url 'saas_admin:organization_detail' org.id %}"><strong>{{ org.name }}</strong></a></td>
           <td><code>{{ org.display_primary_domain }}</code></td>
           <td><code>{{ org.schema_name }}</code></td>
-          <td>{{ org.subscription.plan.name|default:"None" }}</td>
+          <td>
+            {{ org.display_plan }}
+            {% if org.pending_payment_count %}
+              <a class="badge badge-pending" href="{% url 'saas_admin:payments' %}?status=PENDING" style="margin-left:6px;">{{ org.pending_payment_count }} pending payment</a>
+            {% endif %}
+          </td>
           <td><span class="badge badge-{{ org.status|lower }}">{{ org.get_status_display }}</span></td>
           <td>{% if org.db_provisioned %}<span class="badge badge-active">Provisioned</span>{% else %}<span class="badge badge-pending">Not provisioned</span>{% endif %}</td>
           <td>

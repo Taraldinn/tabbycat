@@ -1,0 +1,22 @@
+{% extends "saas/emails/base.html" %}
+{% block content %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#111827;">Welcome to {{ brand_name }}!</h1>
+<p style="margin:0 0 14px;">
+  Your organization <strong>{{ org.name }}</strong> is provisioned and ready to use.
+</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; margin:16px 0;">
+  <tr>
+    <td style="padding:14px 18px; font-size:14px;">
+      <div><strong>Workspace URL:</strong> <a href="{{ org_url }}" style="color:#2563eb;">{{ org_url }}</a></div>
+      <div><strong>Tenant Admin Username:</strong> {{ org.initial_admin_username|default:"admin" }}</div>
+      <div><strong>Client Portal:</strong> <a href="{{ client_url }}" style="color:#2563eb;">{{ client_url }}</a></div>
+      {% if trial_days %}
+      <div><strong>Trial Period:</strong> {{ trial_days }} days</div>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+<p style="margin:18px 0 0;">
+  <a href="{{ org_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">Open Your Workspace</a>
+</p>
+{% endblock %}

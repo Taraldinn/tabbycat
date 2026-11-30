@@ -11,9 +11,13 @@ from saas.schema import public_schema_context, schema_context
 
 
 def can_create_tenant_tournament(organization: Organization) -> Tuple[bool, Optional[str], str]:
-    """Check whether an organization can create another tournament under the Per-Tournament License model."""
+    """Check whether an organization can create another tournament under the Per-Tournament License or Subscription model."""
     with public_schema_context():
-        from saas_billing.models import TournamentPackageGrant
+        from saas_billing.models import (
+            OrganizationSubscription,
+            TenantTournamentRecord,
+            TournamentPackageGrant,
+        )
 
         has_grant = TournamentPackageGrant.objects.filter(
             organization=organization,
@@ -21,6 +25,27 @@ def can_create_tenant_tournament(organization: Organization) -> Tuple[bool, Opti
         ).exists()
         if has_grant:
             return True, 'individual_grant', ''
+
+        sub = (
+            OrganizationSubscription.objects.select_related('plan')
+            .filter(organization=organization)
+            .first()
+        )
+        if sub is not None and not sub.plan.is_individual_package and sub.is_currently_valid():
+            max_t = sub.plan.max_tournaments
+            if max_t == 0:
+                return True, 'subscription', ''
+            active_count = TenantTournamentRecord.objects.filter(
+                organization=organization,
+                is_deactivated=False,
+            ).count()
+            if active_count < max_t:
+                return True, 'subscription', ''
+            return (
+                False,
+                None,
+                f"Your {sub.plan.name} plan allows up to {max_t} active tournament(s).",
+            )
 
         return (
             False,

@@ -885,4 +885,326 @@ class SlugAvailabilityAndFormsTestCase(SaaSBaseTransactionTestCase):
         self.assertEqual(limits['subscription_status'], 'ACTIVE')
         self.assertIn('0 / 2 licenses used', limits['tournament_limit_display'])
 
+    def test_client_org_and_payment_reflected_and_approved_in_admin_plane(self):
+        from saas_billing.models import PaymentRequest, SubscriptionPlan, TournamentPackageGrant
+
+        admin_user = User.objects.create_superuser(
+            username='planeadmin', email='planeadmin@example.com', password='adminpassword'
+        )
+        pkg = SubscriptionPlan.objects.create(
+            name='Single Tournament Package',
+            slug='single-pkg-plane',
+            package_type=SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
+            price_bdt=800,
+            billing_cycle_days=90,
+            tournaments_granted=1,
+            max_tournaments=1,
+            sort_order=1,
+        )
+
+        # Client registers organization in client plane
+        reg_resp = self.client.post(
+            '/register/',
+            {
+                'username': 'planeclient',
+                'email': 'planeclient@example.com',
+                'password': 'clientpassword1',
+                'organization_name': 'Plane Debate Society',
+                'organization_slug': 'planeds',
+                'tenant_admin_username': 'tabadmin',
+                'tenant_admin_password': 'tabpassword1',
+            },
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(reg_resp.status_code, 302)
+        org = Organization.objects.get(slug='planeds')
+
+        # Client submits payment for package in client plane
+        checkout_resp = self.client.post(
+            f'/subscription/checkout/{pkg.id}/',
+            {
+                'payment_method': PaymentRequest.Method.BKASH,
+                'sender_number': '01700112233',
+                'transaction_id': 'TRXPLANE01',
+                'notes': 'Paid',
+            },
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(checkout_resp.status_code, 302)
+        payment = PaymentRequest.objects.get(transaction_id='TRXPLANE01')
+        self.assertEqual(payment.status, PaymentRequest.Status.PENDING)
+
+        # Admin logs into admin plane and sees pending payment across admin views
+        self.client.logout()
+        self.client.force_login(admin_user)
+
+        orgs_resp = self.client.get('/organizations/', HTTP_HOST='admin.example.com')
+        self.assertEqual(orgs_resp.status_code, 200)
+        self.assertContains(orgs_resp, 'Plane Debate Society')
+        self.assertContains(orgs_resp, 'Pending: Single Tournament Package')
+        self.assertContains(orgs_resp, '1 pending payment')
+
+        detail_resp = self.client.get(f'/organizations/{org.id}/', HTTP_HOST='admin.example.com')
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertContains(detail_resp, 'TRXPLANE01')
+
+        payments_resp = self.client.get('/payments/', HTTP_HOST='admin.example.com')
+        self.assertEqual(payments_resp.status_code, 200)
+        self.assertContains(payments_resp, 'TRXPLANE01')
+
+        # Admin approves payment from organization detail (with next redirect)
+        approve_resp = self.client.post(
+            f'/payments/{payment.id}/review/',
+            {
+                'action': 'approve',
+                'admin_note': 'Verified',
+                'next': f'/organizations/{org.id}/',
+            },
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(approve_resp.status_code, 302)
+        self.assertEqual(approve_resp['Location'], f'/organizations/{org.id}/')
+
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, PaymentRequest.Status.APPROVED)
+        self.assertEqual(
+            TournamentPackageGrant.objects.filter(
+                organization=org, status=TournamentPackageGrant.Status.AVAILABLE
+            ).count(),
+            1,
+        )
+
+        # Admin dashboard and organizations list now reflect active license
+        dash_resp = self.client.get('/', HTTP_HOST='admin.example.com')
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertEqual(dash_resp.context['active_subs'], 1)
+
+        orgs_after = self.client.get('/organizations/', HTTP_HOST='admin.example.com')
+        self.assertContains(orgs_after, 'Single Tournament Package (1 avail / 1 total)')
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    TENANT_BASE_DOMAIN='example.com',
+    TABBYCAT_BASE_DOMAIN='example.com',
+)
+class SaaSTransactionalEmailsTestCase(SaaSBaseTransactionTestCase):
+    def setUp(self):
+        super().setUp()
+        from django.core import mail
+        mail.outbox.clear()
+        with public_schema_context():
+            cfg = PlatformConfig.get_solo()
+            cfg.footer_brand_name = 'Tabbycat Cloud'
+            cfg.footer_support_email = 'support@example.com'
+            cfg.smtp_enabled = True
+            cfg.smtp_from_email = 'Tabbycat Cloud <hi@example.com>'
+            cfg.save()
+        self.admin = User.objects.create_superuser('platformadmin', 'admin@example.com', 'adminpass123')
+        self.owner = User.objects.create_user('emailowner', 'owner@example.com', 'ownerpass123')
+
+    def test_pending_registration_sends_welcome_and_admin_alert_then_approval_and_rejection(self):
+        from unittest.mock import patch
+        from django.core import mail
+
+        with public_schema_context():
+            cfg = PlatformConfig.get_solo()
+            cfg.registration_mode = PlatformConfig.RegistrationMode.APPROVAL_REQUIRED
+            cfg.save()
+
+        # Register via client portal (mock schema provisioning for speed)
+        with patch('saas_client.views.provision_tenant_schema'):
+            resp = self.client.post(
+                '/register/',
+                {
+                    'username': 'newuser1',
+                    'email': 'newuser1@example.com',
+                    'password': 'password123',
+                    'confirm_password': 'password123',
+                    'organization_name': 'Pending Debate Society',
+                    'organization_slug': 'pendingdeb',
+                    'tenant_admin_username': 'tabadmin',
+                    'tenant_admin_password': 'password123',
+                },
+                HTTP_HOST='client.example.com',
+            )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 2)
+
+        welcome_msg, admin_msg = mail.outbox[0], mail.outbox[1]
+        self.assertEqual(welcome_msg.to, ['newuser1@example.com'])
+        self.assertIn('Registration received', welcome_msg.subject)
+        self.assertIn('Pending Debate Society', welcome_msg.body)
+        self.assertEqual(len(welcome_msg.alternatives), 1)
+
+        self.assertIn('support@example.com', admin_msg.to)
+        self.assertIn('admin@example.com', admin_msg.to)
+        self.assertIn('awaiting approval', admin_msg.subject)
+
+        # Approve registration as platform admin
+        mail.outbox.clear()
+        org = Organization.objects.get(slug='pendingdeb')
+        self.client.force_login(self.admin)
+        with patch('saas_admin.views.provision_tenant_schema'):
+            resp = self.client.post(
+                f'/registrations/{org.id}/approve/',
+                {},
+                HTTP_HOST='admin.example.com',
+            )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        approved_msg = mail.outbox[0]
+        self.assertEqual(approved_msg.to, ['newuser1@example.com'])
+        self.assertIn('approved', approved_msg.subject.lower())
+        self.assertIn('pendingdeb.example.com', approved_msg.body)
+
+        # Reject another pending org with reason
+        mail.outbox.clear()
+        org2 = Organization.objects.create(
+            name='Rejected Org',
+            slug='rejectedorg',
+            owner=self.owner,
+            contact_email='rejected@example.com',
+            status=Organization.Status.PENDING,
+        )
+        resp = self.client.post(
+            f'/registrations/{org2.id}/reject/',
+            {'reason': 'Duplicate society'},
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['rejected@example.com', 'owner@example.com'])
+        self.assertIn('Duplicate society', mail.outbox[0].body)
+
+    def test_instant_trial_registration_sends_welcome_with_workspace_url(self):
+        from unittest.mock import patch
+        from django.core import mail
+
+        with public_schema_context():
+            cfg = PlatformConfig.get_solo()
+            cfg.registration_mode = PlatformConfig.RegistrationMode.INSTANT_TRIAL
+            cfg.default_trial_days = 14
+            cfg.save()
+
+        with patch('saas_client.views.provision_tenant_schema'):
+            resp = self.client.post(
+                '/register/',
+                {
+                    'username': 'instantuser',
+                    'email': 'instant@example.com',
+                    'password': 'password123',
+                    'confirm_password': 'password123',
+                    'organization_name': 'Instant Debate Club',
+                    'organization_slug': 'instantclub',
+                    'tenant_admin_username': 'clubadmin',
+                    'tenant_admin_password': 'password123',
+                },
+                HTTP_HOST='client.example.com',
+            )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertEqual(msg.to, ['instant@example.com'])
+        self.assertIn('is ready', msg.subject)
+        self.assertIn('instantclub.example.com', msg.body)
+        self.assertIn('clubadmin', msg.body)
+
+    def test_payment_lifecycle_and_org_status_and_password_reset_emails(self):
+        from unittest.mock import patch
+        from django.core import mail
+        from saas_billing.models import PaymentRequest, SubscriptionPlan
+
+        org = Organization.objects.create(
+            name='Billing Org',
+            slug='billingorg',
+            owner=self.owner,
+            contact_email='billing@example.com',
+            status=Organization.Status.ACTIVE,
+            db_provisioned=True,
+        )
+        plan = SubscriptionPlan.objects.create(
+            name='Pro Plan',
+            slug='pro-email-test',
+            package_type=SubscriptionPlan.PackageType.SUBSCRIPTION,
+            price_bdt=2500,
+            billing_cycle_days=30,
+        )
+
+        # 1. Payment submitted -> customer receipt + admin alert
+        self.client.force_login(self.owner)
+        resp = self.client.post(
+            f'/subscription/checkout/{plan.id}/',
+            {
+                'payment_method': PaymentRequest.Method.BKASH,
+                'transaction_id': 'TRXEMAIL01',
+                'sender_number': '01711000111',
+                'notes': 'Paid',
+            },
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(mail.outbox[0].to, ['owner@example.com', 'billing@example.com'])
+        self.assertIn('TRXEMAIL01', mail.outbox[0].subject)
+        self.assertIn('support@example.com', mail.outbox[1].to)
+        self.assertIn('2500', mail.outbox[1].subject)
+
+        # 2. Payment approved -> customer confirmation
+        mail.outbox.clear()
+        payment = PaymentRequest.objects.get(transaction_id='TRXEMAIL01')
+        self.client.force_login(self.admin)
+        resp = self.client.post(
+            f'/payments/{payment.id}/review/',
+            {'action': 'approve', 'admin_note': 'Verified bKash'},
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Payment approved', mail.outbox[0].subject)
+        self.assertIn('Verified bKash', mail.outbox[0].body)
+
+        # 3. Org suspend + reactivate
+        mail.outbox.clear()
+        self.client.post(
+            f'/organizations/{org.id}/action/',
+            {'action': 'suspend'},
+            HTTP_HOST='admin.example.com',
+        )
+        self.client.post(
+            f'/organizations/{org.id}/action/',
+            {'action': 'activate'},
+            HTTP_HOST='admin.example.com',
+        )
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('suspended', mail.outbox[0].subject.lower())
+        self.assertIn('reactivated', mail.outbox[1].subject.lower())
+
+        # 4. Tenant admin password reset
+        mail.outbox.clear()
+        with patch('saas_admin.views.reset_tenant_admin_password', return_value=True):
+            resp = self.client.post(
+                f'/databases/{org.id}/reset-admin/',
+                {'username': 'admin', 'new_password': 'newpassword123'},
+                HTTP_HOST='admin.example.com',
+            )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('password updated', mail.outbox[0].subject.lower())
+
+    def test_email_failure_does_not_crash_workflow(self):
+        from unittest.mock import patch
+        from saas.emails import send_registration_approved_email
+
+        org = Organization.objects.create(
+            name='Resilient Org',
+            slug='resilient',
+            owner=self.owner,
+            contact_email='resilient@example.com',
+            status=Organization.Status.ACTIVE,
+        )
+        with patch('django.core.mail.EmailMultiAlternatives.send', side_effect=RuntimeError('SMTP down')):
+            sent = send_registration_approved_email(org)
+        self.assertEqual(sent, 0)
+
 

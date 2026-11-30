@@ -30,7 +30,7 @@
       <tbody>
         {% for p in payments %}
         <tr>
-          <td><strong>{{ p.organization.name }}</strong></td>
+          <td><a href="{% url 'saas_admin:organization_detail' p.organization.id %}"><strong>{{ p.organization.name }}</strong></a></td>
           <td>{{ p.plan.name }}</td>
           <td>{{ p.get_payment_method_display }}</td>
           <td><code>{{ p.sender_number }}</code></td>

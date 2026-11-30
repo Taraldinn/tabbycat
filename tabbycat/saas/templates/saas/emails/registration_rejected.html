@@ -1,0 +1,15 @@
+{% extends "saas/emails/base.html" %}
+{% block content %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#111827;">Registration Update</h1>
+<p style="margin:0 0 14px;">
+  Unfortunately, your registration for <strong>{{ org.name }}</strong> (<code>{{ org.slug }}</code>) was not approved at this time.
+</p>
+{% if reason %}
+<div style="background-color:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px 16px; margin:14px 0; color:#991b1b;">
+  <strong>Reason:</strong> {{ reason }}
+</div>
+{% endif %}
+<p style="margin:0;">
+  If you believe this was a mistake or have questions, please reply to this email or contact support.
+</p>
+{% endblock %}

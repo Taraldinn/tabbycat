@@ -1,0 +1,30 @@
+{% extends "saas/emails/base.html" %}
+{% block content %}
+{% if approved %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#166534;">Payment Approved</h1>
+<p style="margin:0 0 14px;">
+  Your payment for <strong>{{ org.name }}</strong> has been verified and <strong>{{ payment.plan.name }}</strong> is now active.
+</p>
+{% else %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#991b1b;">Payment Verification Failed</h1>
+<p style="margin:0 0 14px;">
+  Your payment submission for <strong>{{ org.name }}</strong> could not be verified.
+</p>
+{% endif %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; margin:16px 0;">
+  <tr>
+    <td style="padding:14px 18px; font-size:14px;">
+      <div><strong>Plan:</strong> {{ payment.plan.name }}</div>
+      <div><strong>Amount:</strong> {{ payment.amount_bdt }} BDT</div>
+      <div><strong>Method:</strong> {{ payment.get_payment_method_display }}</div>
+      <div><strong>Transaction ID:</strong> {{ payment.transaction_id }}</div>
+      {% if payment.admin_note %}
+      <div><strong>Admin Note:</strong> {{ payment.admin_note }}</div>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+<p style="margin:18px 0 0;">
+  <a href="{{ subscription_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">View Subscription</a>
+</p>
+{% endblock %}

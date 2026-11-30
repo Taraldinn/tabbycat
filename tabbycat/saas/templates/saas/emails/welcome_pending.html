@@ -1,0 +1,13 @@
+{% extends "saas/emails/base.html" %}
+{% block content %}
+<h1 style="margin:0 0 12px; font-size:20px; color:#111827;">Welcome to {{ brand_name }}!</h1>
+<p style="margin:0 0 14px;">
+  Thank you for registering <strong>{{ org.name }}</strong> (<code>{{ org.slug }}</code>).
+</p>
+<p style="margin:0 0 14px;">
+  Your registration has been received and is currently <strong>awaiting admin approval</strong>. We will send you another email with your workspace URL as soon as your organization is approved and provisioned.
+</p>
+<p style="margin:18px 0 0;">
+  <a href="{{ client_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">View Client Portal</a>
+</p>
+{% endblock %}

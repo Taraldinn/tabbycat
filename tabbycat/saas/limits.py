@@ -53,15 +53,45 @@ def get_organization_limits(organization) -> Dict[str, Any]:
     primary_plan = (available_grants[0].plan if available_grants
                     else (in_use_grants[0].plan if in_use_grants else None))
 
-    limits.update({
-        'plan_name': primary_plan.name if primary_plan else 'Per-Tournament License',
-        'package_type': 'INDIVIDUAL_TOURNAMENT',
-        'subscription_status': 'ACTIVE' if available_grants else ('DEPLETED' if in_use_grants else 'NONE'),
-        'is_valid': bool(available_grants or in_use_grants),
-        'max_tournaments': len(available_grants) + len(in_use_grants),
-        'max_teams_per_tournament': grant_teams,
-        'max_custom_domains': grant_custom_domains,
-    })
+    if primary_plan is not None:
+        limits.update({
+            'plan_name': primary_plan.name,
+            'package_type': 'INDIVIDUAL_TOURNAMENT',
+            'subscription_status': 'ACTIVE' if available_grants else 'DEPLETED',
+            'is_valid': True,
+            'max_tournaments': len(available_grants) + len(in_use_grants),
+            'max_teams_per_tournament': grant_teams,
+            'max_custom_domains': grant_custom_domains,
+        })
+    else:
+        from saas_billing.models import OrganizationSubscription
+
+        sub = (
+            OrganizationSubscription.objects.select_related('plan')
+            .filter(organization=organization)
+            .first()
+        )
+        if sub is not None and not sub.plan.is_individual_package:
+            is_valid = sub.is_currently_valid()
+            limits.update({
+                'plan_name': sub.plan.name,
+                'package_type': sub.plan.package_type,
+                'subscription_status': sub.status,
+                'is_valid': is_valid,
+                'max_tournaments': sub.plan.max_tournaments,
+                'max_teams_per_tournament': sub.plan.max_teams_per_tournament,
+                'max_custom_domains': sub.plan.max_custom_domains if is_valid else 0,
+            })
+        else:
+            limits.update({
+                'plan_name': 'Per-Tournament License',
+                'package_type': 'INDIVIDUAL_TOURNAMENT',
+                'subscription_status': 'NONE',
+                'is_valid': False,
+                'max_tournaments': 0,
+                'max_teams_per_tournament': 0,
+                'max_custom_domains': 0,
+            })
 
     total_grants = len(available_grants) + len(in_use_grants)
     if total_grants > 0:

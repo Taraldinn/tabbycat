@@ -9,6 +9,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from saas.emails import (
+    send_admin_new_payment_email,
+    send_admin_new_registration_email,
+    send_payment_submitted_email,
+    send_registration_welcome_email,
+)
 from saas.limits import get_tenant_usage
 from saas.models import Organization, OrganizationDomain, PlatformConfig, SaaSAuditLog
 from saas.schema import provision_tenant_schema
@@ -19,7 +25,12 @@ from saas.urls_helper import (
     get_org_primary_domain_for_request,
 )
 from saas.views_api import check_slug_availability
-from saas_billing.models import OrganizationSubscription, PaymentRequest, SubscriptionPlan
+from saas_billing.models import (
+    OrganizationSubscription,
+    PaymentRequest,
+    SubscriptionPlan,
+    TournamentPackageGrant,
+)
 
 from .decorators import client_login_required
 from .forms import ClientRegistrationForm, CreateAdditionalOrgForm, CustomDomainForm, ManualPaymentForm
@@ -45,7 +56,7 @@ def _build_tenant_url(request, org: Organization) -> str:
     return build_org_url(request, org)
 
 
-def _provision_new_org(user, name, slug, email, tenant_admin_username, tenant_admin_password, config):
+def _provision_new_org(user, name, slug, email, tenant_admin_username, tenant_admin_password, config, request=None):
     is_instant = config.registration_mode == PlatformConfig.RegistrationMode.INSTANT_TRIAL
     org = Organization.objects.create(
         name=name,
@@ -69,10 +80,14 @@ def _provision_new_org(user, name, slug, email, tenant_admin_username, tenant_ad
             or SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order').first()
         )
         if trial_plan:
-            sub = OrganizationSubscription.activate_for_plan(org, trial_plan, is_trial=True)
-            if config.default_trial_days:
-                sub.ends_at = timezone.now() + timedelta(days=config.default_trial_days)
-                sub.save(update_fields=['ends_at', 'updated_at'])
+            if trial_plan.is_individual_package:
+                for _ in range(max(1, trial_plan.tournaments_granted)):
+                    TournamentPackageGrant.objects.create(organization=org, plan=trial_plan)
+            else:
+                sub = OrganizationSubscription.activate_for_plan(org, trial_plan, is_trial=True)
+                if config.default_trial_days:
+                    sub.ends_at = timezone.now() + timedelta(days=config.default_trial_days)
+                    sub.save(update_fields=['ends_at', 'updated_at'])
         SaaSAuditLog.objects.create(
             actor=user,
             organization=org,
@@ -86,6 +101,9 @@ def _provision_new_org(user, name, slug, email, tenant_admin_username, tenant_ad
             action='org.registered_pending',
             details={'slug': org.slug},
         )
+    send_registration_welcome_email(org, is_instant=is_instant, request=request)
+    if not is_instant:
+        send_admin_new_registration_email(org, request=request)
     return org, is_instant
 
 
@@ -130,6 +148,7 @@ def client_register(request):
                 tenant_admin_username=form.cleaned_data['tenant_admin_username'],
                 tenant_admin_password=form.cleaned_data['tenant_admin_password'],
                 config=config,
+                request=request,
             )
             login(request, user)
             request.session['client_org_id'] = org.id
@@ -178,6 +197,7 @@ def create_additional_organization(request):
                 tenant_admin_username=form.cleaned_data['tenant_admin_username'],
                 tenant_admin_password=form.cleaned_data['tenant_admin_password'],
                 config=config,
+                request=request,
             )
             request.session['client_org_id'] = org.id
             if is_instant:
@@ -258,6 +278,8 @@ def subscription_checkout(request, plan_id):
                     'plan': plan.slug,
                 },
             )
+            send_payment_submitted_email(payment, request=request)
+            send_admin_new_payment_email(payment, request=request)
             messages.success(
                 request,
                 f"Payment proof ({payment.get_payment_method_display()} TrxID: {payment.transaction_id}) submitted for verification.",
