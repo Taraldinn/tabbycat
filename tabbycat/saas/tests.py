@@ -566,6 +566,14 @@ class PackageSystemsAndLifecycleTests(SaaSBaseTransactionTestCase):
         org = self.create_provisioned_org('Solo Club', 'soloclub', self.client_user, plan=None)
 
         # Without a subscription or individual tournament package, tournament creation is blocked
+        load_demo_resp = self.client.post(
+            '/load-demo/',
+            {'source': 'minimal8team'},
+            HTTP_HOST='soloclub.example.com',
+        )
+        self.assertEqual(load_demo_resp.status_code, 403)
+        self.assertContains(load_demo_resp, 'Tournament package limit reached', status_code=403)
+
         with schema_context(org.schema_name, tenant=org):
             from tournaments.models import Tournament
 
@@ -754,3 +762,127 @@ class PackageSystemsAndLifecycleTests(SaaSBaseTransactionTestCase):
                     self.assertEqual(sent, 1)
                     mock_send.assert_called_once()
                     self.assertEqual(msg.from_email, 'Tabbycat Tournament <noreply@global-provider.example>')
+
+
+@override_settings(TENANT_BASE_DOMAIN='example.com', TABBYCAT_BASE_DOMAIN='example.com')
+class SlugAvailabilityAndFormsTestCase(SaaSBaseTransactionTestCase):
+    def setUp(self):
+        super().setUp()
+        self.owner = User.objects.create_user('testowner', 'owner@example.com', 'password123')
+
+    def test_check_slug_api_available(self):
+        import json
+        from django.test import RequestFactory
+        from saas.views_api import check_slug_availability
+
+        factory = RequestFactory()
+        request = factory.get('/api/check-slug/?slug=puds', HTTP_HOST='example.com')
+        response = check_slug_availability(request)
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content.decode('utf-8'))
+        self.assertTrue(data['available'])
+        self.assertEqual(data['slug'], 'puds')
+        self.assertEqual(data['full_domain'], 'puds.example.com')
+
+    def test_check_slug_api_taken(self):
+        import json
+        from django.test import RequestFactory
+        from saas.views_api import check_slug_availability
+
+        Organization.objects.create(name='Puds Org', slug='puds', owner=self.owner)
+        factory = RequestFactory()
+        request = factory.get('/api/check-slug/?slug=puds', HTTP_HOST='example.com')
+        response = check_slug_availability(request)
+        data = json.loads(response.content.decode('utf-8'))
+        self.assertFalse(data['available'])
+        self.assertIn('already taken', data['error'])
+
+    def test_check_slug_api_reserved(self):
+        import json
+        from django.test import RequestFactory
+        from saas.views_api import check_slug_availability
+
+        factory = RequestFactory()
+        request = factory.get('/api/check-slug/?slug=admin', HTTP_HOST='example.com')
+        response = check_slug_availability(request)
+        data = json.loads(response.content.decode('utf-8'))
+        self.assertFalse(data['available'])
+        self.assertIn('reserved', data['error'])
+
+    def test_check_slug_api_invalid(self):
+        import json
+        from django.test import RequestFactory
+        from saas.views_api import check_slug_availability
+
+        factory = RequestFactory()
+        request = factory.get('/api/check-slug/?slug=-bad-slug', HTTP_HOST='example.com')
+        response = check_slug_availability(request)
+        data = json.loads(response.content.decode('utf-8'))
+        self.assertFalse(data['available'])
+
+    def test_form_validation_rejects_taken_slug(self):
+        from saas_admin.forms import CreateOrganizationForm
+        from saas_client.forms import CreateAdditionalOrgForm
+
+        Organization.objects.create(name='Puds Org', slug='puds', owner=self.owner)
+
+        admin_form = CreateOrganizationForm(data={
+            'name': 'Duplicate Org',
+            'slug': 'puds',
+            'contact_email': 'contact@example.com',
+            'existing_owner': self.owner.id,
+            'tenant_admin_username': 'admin',
+            'tenant_admin_password': 'password123',
+        })
+        self.assertFalse(admin_form.is_valid())
+        self.assertIn('slug', admin_form.errors)
+        self.assertIn('already taken', admin_form.errors['slug'][0])
+
+        client_form = CreateAdditionalOrgForm(data={
+            'organization_name': 'Duplicate Org',
+            'organization_slug': 'puds',
+            'contact_email': 'contact@example.com',
+            'tenant_admin_username': 'admin',
+            'tenant_admin_password': 'password123',
+        })
+        self.assertFalse(client_form.is_valid())
+        self.assertIn('organization_slug', client_form.errors)
+        self.assertIn('already taken', client_form.errors['organization_slug'][0])
+
+    def test_saas_context_processor(self):
+        from django.test import RequestFactory
+        from saas.context_processors import saas_context
+
+        factory = RequestFactory()
+        request = factory.get('/', HTTP_HOST='example.com')
+        ctx = saas_context(request)
+        self.assertEqual(ctx['tenant_base'], 'example.com')
+        self.assertEqual(ctx['tenant_base_domain'], 'example.com')
+
+    def test_grant_tournament_package_and_per_tournament_limits(self):
+        from saas.limits import get_organization_limits
+        from saas_billing.models import SubscriptionPlan, TournamentPackageGrant
+
+        org = Organization.objects.create(name='Puds Org', slug='puds', owner=self.owner)
+        plan = SubscriptionPlan.objects.create(
+            name='Single Tournament Package',
+            slug='single-tourney-test',
+            package_type=SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
+            price_bdt=800,
+            billing_cycle_days=90,
+            tournaments_granted=2,
+            max_tournaments=1,
+            sort_order=1,
+        )
+
+        # Grant 2 tournament licenses
+        for _ in range(plan.tournaments_granted):
+            TournamentPackageGrant.objects.create(organization=org, plan=plan)
+
+        limits = get_organization_limits(org)
+        self.assertEqual(limits['available_tournament_credits'], 2)
+        self.assertEqual(limits['package_type'], 'INDIVIDUAL_TOURNAMENT')
+        self.assertEqual(limits['subscription_status'], 'ACTIVE')
+        self.assertIn('0 / 2 licenses used', limits['tournament_limit_display'])
+
+

@@ -15,6 +15,7 @@ _client_patterns = [
     path('domains/<int:domain_id>/verify/', views.domain_verify, name='domain_verify'),
     path('domains/<int:domain_id>/primary/', views.domain_set_primary, name='domain_primary'),
     path('domains/<int:domain_id>/delete/', views.domain_delete, name='domain_delete'),
+    path('api/check-slug/', views.check_slug_availability, name='check_slug'),
 ]
 
 urlpatterns = [

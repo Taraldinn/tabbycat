@@ -1,5 +1,15 @@
 #!/usr/bin/env bash
-#   Shorthand to migrate and run honcho in docker
+#   Shorthand to migrate and run honcho in docker / railpack / cloud platforms
+
+# Ensure /tcd symlink points to working directory if running in /app or custom root
+if [ ! -d /tcd ] && [ -d "$(pwd)" ]; then
+    ln -s "$(pwd)" /tcd 2>/dev/null || true
+fi
+
+# Dynamically bind nginx to $PORT if assigned by cloud platform (e.g. Railway / PaaS)
+if [ -n "$PORT" ] && [ -f ./config/nginx.conf ]; then
+    sed -i "s/listen [0-9]\+;/listen ${PORT};/g" ./config/nginx.conf
+fi
 
 cd tabbycat
 

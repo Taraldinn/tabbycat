@@ -137,6 +137,7 @@ class TenantMiddleware:
             request.tenant = org
             request.tenant_domain = domain_record
             request.tenant_limits = limits
+            request.client_subscription_url = build_portal_base_url(request, client_sub) + '/subscription/'
             set_current_tenant(org)
             set_current_tenant_limits(limits)
             set_current_schema(org.schema_name)
@@ -146,8 +147,13 @@ class TenantMiddleware:
 
             # Enforce tournament quota across Present System & Individual Tournament packages
             is_create_request = (
-                (request.path == '/create/' and request.method == 'POST')
-                or (request.path.rstrip('/') == '/api/v1/tournaments' and request.method == 'POST')
+                request.method == 'POST'
+                and request.path.rstrip('/') in (
+                    '/create',
+                    '/load-demo',
+                    '/archive/import',
+                    '/api/v1/tournaments',
+                )
             )
             if is_create_request:
                 allowed, _source, reason = can_create_tenant_tournament(org)

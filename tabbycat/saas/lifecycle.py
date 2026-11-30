@@ -11,25 +11,9 @@ from saas.schema import public_schema_context, schema_context
 
 
 def can_create_tenant_tournament(organization: Organization) -> Tuple[bool, Optional[str], str]:
-    """Check whether an organization can create another tournament under either:
-    1) Present System (OrganizationSubscription), or
-    2) Individual Tournament System (AVAILABLE TournamentPackageGrant).
-    """
+    """Check whether an organization can create another tournament under the Per-Tournament License model."""
     with public_schema_context():
-        from saas_billing.models import TenantTournamentRecord, TournamentPackageGrant
-
-        sub = getattr(organization, 'subscription', None)
-        if sub is not None and sub.is_currently_valid() and not sub.plan.is_individual_package:
-            max_t = sub.plan.max_tournaments
-            if max_t == 0:
-                return True, 'subscription', ''
-            active_records = TenantTournamentRecord.objects.filter(
-                organization=organization,
-                is_deactivated=False,
-                package_grant__isnull=True,
-            ).count()
-            if active_records < max_t:
-                return True, 'subscription', ''
+        from saas_billing.models import TournamentPackageGrant
 
         has_grant = TournamentPackageGrant.objects.filter(
             organization=organization,
@@ -38,18 +22,11 @@ def can_create_tenant_tournament(organization: Organization) -> Tuple[bool, Opti
         if has_grant:
             return True, 'individual_grant', ''
 
-        if sub is not None and sub.is_currently_valid() and not sub.plan.is_individual_package:
-            return (
-                False,
-                None,
-                f"Your current plan ({sub.plan.name}) allows up to {sub.plan.max_tournaments} active tournament(s). "
-                "Upgrade your subscription or buy an Individual Tournament package in the Client Portal.",
-            )
         return (
             False,
             None,
-            "No active subscription or Individual Tournament package is available. "
-            "Purchase a package in the Client Portal before creating a tournament.",
+            "No available tournament license credit. "
+            "Please purchase an Individual Tournament Package in the Client Portal before creating a tournament.",
         )
 
 
@@ -71,39 +48,21 @@ def record_tournament_created(organization: Organization, tournament) -> None:
         name_lock_days = 30
         auto_deactivate_days = 90
 
-        sub = getattr(organization, 'subscription', None)
-        use_sub = False
-        if sub is not None and sub.is_currently_valid() and not sub.plan.is_individual_package:
-            if sub.plan.max_tournaments == 0:
-                use_sub = True
-            else:
-                used = TenantTournamentRecord.objects.filter(
-                    organization=organization,
-                    is_deactivated=False,
-                    package_grant__isnull=True,
-                ).count()
-                if used < sub.plan.max_tournaments:
-                    use_sub = True
-
-        if use_sub:
-            name_lock_days = sub.plan.name_lock_days
-            auto_deactivate_days = sub.plan.auto_deactivate_days
-        else:
-            grant = (
-                TournamentPackageGrant.objects.select_related('plan')
-                .filter(
-                    organization=organization,
-                    status=TournamentPackageGrant.Status.AVAILABLE,
-                )
-                .order_by('granted_at', 'id')
-                .first()
+        grant = (
+            TournamentPackageGrant.objects.select_related('plan')
+            .filter(
+                organization=organization,
+                status=TournamentPackageGrant.Status.AVAILABLE,
             )
-            if grant is not None:
-                grant.status = TournamentPackageGrant.Status.IN_USE
-                grant.consumed_at = now
-                grant.save(update_fields=['status', 'consumed_at'])
-                name_lock_days = grant.plan.name_lock_days
-                auto_deactivate_days = grant.plan.auto_deactivate_days
+            .order_by('granted_at', 'id')
+            .first()
+        )
+        if grant is not None:
+            grant.status = TournamentPackageGrant.Status.IN_USE
+            grant.consumed_at = now
+            grant.save(update_fields=['status', 'consumed_at'])
+            name_lock_days = grant.plan.name_lock_days
+            auto_deactivate_days = grant.plan.auto_deactivate_days
 
         TenantTournamentRecord.objects.create(
             organization=organization,

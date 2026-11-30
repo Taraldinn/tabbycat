@@ -18,6 +18,7 @@ from saas.urls_helper import (
     get_org_default_domain_for_request,
     get_org_primary_domain_for_request,
 )
+from saas.views_api import check_slug_availability
 from saas_billing.models import OrganizationSubscription, PaymentRequest, SubscriptionPlan
 
 from .decorators import client_login_required
@@ -207,10 +208,6 @@ def subscription_overview(request):
     if org is None:
         return redirect('saas_client:create_org')
     usage = get_tenant_usage(org)
-    subscription_plans = SubscriptionPlan.objects.filter(
-        is_active=True,
-        package_type=SubscriptionPlan.PackageType.SUBSCRIPTION,
-    ).order_by('sort_order', 'price_bdt')
     individual_plans = SubscriptionPlan.objects.filter(
         is_active=True,
         package_type=SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
@@ -222,7 +219,6 @@ def subscription_overview(request):
         'org': org,
         'orgs': orgs,
         'usage': usage,
-        'subscription_plans': subscription_plans,
         'individual_plans': individual_plans,
         'grants': grants,
         'tournament_records': tournament_records,

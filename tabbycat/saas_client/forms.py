@@ -41,8 +41,9 @@ class ClientRegistrationForm(forms.Form):
 
     def clean_organization_slug(self):
         slug = self.cleaned_data['organization_slug'].strip().lower()
+        validate_org_slug(slug)
         if Organization.objects.filter(slug=slug).exists():
-            raise forms.ValidationError("This organization subdomain is already taken.")
+            raise forms.ValidationError(f"The subdomain '{slug}' is already taken. Please choose another one.")
         return slug
 
 
@@ -59,8 +60,9 @@ class CreateAdditionalOrgForm(forms.Form):
 
     def clean_organization_slug(self):
         slug = self.cleaned_data['organization_slug'].strip().lower()
+        validate_org_slug(slug)
         if Organization.objects.filter(slug=slug).exists():
-            raise forms.ValidationError("This organization subdomain is already taken.")
+            raise forms.ValidationError(f"The subdomain '{slug}' is already taken. Please choose another one.")
         return slug
 
 

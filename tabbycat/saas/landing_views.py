@@ -9,12 +9,6 @@ from saas_billing.models import SubscriptionPlan
 
 def landing_page(request):
     with public_schema_context():
-        plans = list(
-            SubscriptionPlan.objects.filter(
-                is_active=True,
-                package_type=SubscriptionPlan.PackageType.SUBSCRIPTION,
-            ).order_by('sort_order', 'price_bdt')
-        )
         individual_plans = list(
             SubscriptionPlan.objects.filter(
                 is_active=True,
@@ -32,7 +26,6 @@ def landing_page(request):
         else ctx['tenant_base_domain']
     )
     return render(request, 'saas/landing.html', {
-        'plans': plans,
         'individual_plans': individual_plans,
         'config': config,
         'client_base': client_base,

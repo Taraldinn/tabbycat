@@ -28,6 +28,7 @@ _admin_patterns = [
     path('payments/', views.payment_list, name='payments'),
     path('payments/<int:payment_id>/review/', views.payment_review, name='payment_review'),
     path('settings/', views.platform_settings, name='settings'),
+    path('api/check-slug/', views.check_slug_availability, name='check_slug'),
 ]
 
 urlpatterns = [

@@ -4,6 +4,7 @@ from xml.etree import ElementTree
 from defusedxml.ElementTree import fromstring
 from django.contrib import messages
 from django.core import management
+from django.core.exceptions import ValidationError
 from django.forms import modelformset_factory
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import redirect
@@ -247,6 +248,9 @@ class LoadDemoView(AdministratorMixin, PostOnlyRedirectView):
                 "<p><i>Technical information: The errors are as follows:</i></p>",
             ) + "<ul><li><i>" + "</i></li><li><i>".join(e.itermessages()) + "</i></li></ul>"))
             logger.error("Error importing demo tournament: " + str(e))
+            return redirect('tabbycat-index')
+        except ValidationError as e:
+            messages.error(self.request, "; ".join(e.messages))
             return redirect('tabbycat-index')
         else:
             messages.success(self.request, _("Created new demo tournament. You "

@@ -8,12 +8,26 @@
     {% csrf_token %}
     {% for field in form %}
       <div class="form-row">
-        <label>{{ field.label }}</label>
-        {{ field }}
-        {% if field.errors %}<div class="msg msg-error">{{ field.errors }}</div>{% endif %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.name == 'organization_slug' or field.name == 'slug' %}
+          <div class="slug-input-group">
+            {{ field }}
+            <span class="slug-addon">.{{ tenant_base }}</span>
+          </div>
+          <div class="slug-feedback" id="slug-feedback"></div>
+          <div class="slug-preview" id="slug-preview">
+            Your Tabbycat site will live at: <code>{{ saas_scheme }}://{{ field.value|default:'your-subdomain' }}.{{ tenant_base }}</code>
+          </div>
+        {% else %}
+          {{ field }}
+        {% endif %}
+        {% if field.help_text and field.name != 'organization_slug' and field.name != 'slug' %}<div class="help">{{ field.help_text }}</div>{% endif %}
+        {% if field.errors %}<div class="msg msg-error" style="margin-top:6px;">{{ field.errors }}</div>{% endif %}
       </div>
     {% endfor %}
     <button class="btn btn-primary" type="submit">Submit Organization</button>
   </form>
 </div>
+{% url 'saas_client:check_slug' as client_check_url %}
+{% include "saas/slug_checker.html" with check_slug_url=client_check_url %}
 {% endblock %}

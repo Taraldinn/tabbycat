@@ -12,6 +12,13 @@
     <form method="post">
       {% csrf_token %}
       {% for field in form %}
+        {% if field.name == 'footer_brand_name' %}
+          <hr style="margin:1.5rem 0; border:none; border-top:1px solid #e2e8f0;">
+          <h3 style="margin:0 0 0.5rem;">Dynamic Footer Configuration</h3>
+          <p class="muted" style="margin-top:0; font-size:0.9rem;">
+            Controls the footer on both the SaaS landing page and all tenant tournament sites.
+          </p>
+        {% endif %}
         <div class="form-row">
           <label>{{ field.label }}</label>
           {{ field }}

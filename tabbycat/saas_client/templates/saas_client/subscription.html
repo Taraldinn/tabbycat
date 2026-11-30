@@ -3,23 +3,23 @@
 {% block content %}
 <div class="topbar">
   <div>
-    <h1>Packages &amp; Billing — {{ org.name }}</h1>
+    <h1>Tournament Packages &amp; Billing — {{ org.name }}</h1>
     <div class="help">
-      Present Plan: <strong>{{ usage.plan_name }}</strong> ({{ usage.subscription_status }})
-      · Available Individual Tournament Credits: <strong>{{ usage.available_tournament_credits }}</strong>
+      Available Tournament Credits: <strong>{{ usage.available_tournament_credits }}</strong>
+      · Active Tournaments: <strong>{{ usage.active_individual_grants }}</strong>
     </div>
   </div>
   <a class="btn btn-ghost" href="{% url 'saas_client:dashboard' %}">Back to Overview</a>
 </div>
 
-<h2>1. Individual Tournament Packages (Pay-Per-Tournament)</h2>
+<h2>Tournament Packages (Pay-Per-Tournament)</h2>
 <p class="help" style="margin-bottom:14px;">
-  Buy a standalone license for a single tournament. To prevent unlimited reuse, tournament names/slugs lock after <strong>1 month (30 days)</strong> and tournaments automatically deactivate after <strong>3 months (90 days)</strong>.
+  Buy a license for your tournaments. To prevent unlimited reuse, tournament names/slugs lock after <strong>1 month (30 days)</strong> and tournaments automatically deactivate after <strong>3 months (90 days)</strong>.
 </p>
 <div class="grid">
   {% for plan in individual_plans %}
   <div class="card">
-    <span class="badge badge-pending" style="margin-bottom:8px;">Individual Tournament</span>
+    <span class="badge badge-pending" style="margin-bottom:8px;">Per-Tournament License</span>
     <h2 style="margin-bottom:4px;">{{ plan.name }}</h2>
     <p class="help" style="min-height:36px;">{{ plan.tagline }}</p>
     <div style="font-size:26px;font-weight:700;margin:10px 0;">৳{{ plan.price_bdt }} <span class="help">/ {{ plan.tournaments_granted }} tournament</span></div>
@@ -34,38 +34,12 @@
     </a>
   </div>
   {% empty %}
-  <div class="card"><p class="help">No individual tournament packages configured.</p></div>
-  {% endfor %}
-</div>
-
-<h2>2. Present System (Organization Subscriptions)</h2>
-<p class="help" style="margin-bottom:14px;">
-  Organization-wide subscription plans covering recurring tournament cycles.
-</p>
-<div class="grid">
-  {% for plan in subscription_plans %}
-  <div class="card">
-    <span class="badge badge-active" style="margin-bottom:8px;">Present System</span>
-    <h2 style="margin-bottom:4px;">{{ plan.name }}</h2>
-    <p class="help" style="min-height:36px;">{{ plan.tagline }}</p>
-    <div style="font-size:26px;font-weight:700;margin:10px 0;">৳{{ plan.price_bdt }} <span class="help">/ {{ plan.billing_cycle_days }} days</span></div>
-    <ul style="padding-left:18px;font-size:14px;color:#495057;">
-      <li>Tournaments: {% if plan.max_tournaments == 0 %}Unlimited{% else %}{{ plan.max_tournaments }}{% endif %}</li>
-      <li>Teams / Tournament: {% if plan.max_teams_per_tournament == 0 %}Unlimited{% else %}{{ plan.max_teams_per_tournament }}{% endif %}</li>
-      <li>Custom Domains: {{ plan.max_custom_domains }}</li>
-      <li>Name Lock: {{ plan.name_lock_days }}d · Auto-Deactivate: {{ plan.auto_deactivate_days }}d</li>
-    </ul>
-    <a class="btn btn-primary" href="{% url 'saas_client:checkout' plan.id %}" style="width:100%;text-align:center;">
-      {% if plan.price_bdt == 0 %}Request Plan{% else %}Pay via bKash / Nagad / Rocket{% endif %}
-    </a>
-  </div>
-  {% empty %}
-  <div class="card"><p class="help">No subscription plans configured.</p></div>
+  <div class="card"><p class="help">No tournament packages configured.</p></div>
   {% endfor %}
 </div>
 
 <div class="card">
-  <h2>Your Individual Tournament Grants &amp; Active Lifecycles</h2>
+  <h2>Your Tournament Licenses &amp; Active Tournaments</h2>
   <table>
     <thead><tr><th>Tournament</th><th>Package</th><th>Created</th><th>Name Locks On</th><th>Auto-Deactivates On</th><th>Status</th></tr></thead>
     <tbody>

@@ -44,35 +44,29 @@
   </div>
 
   <div class="card">
-    <h2>Subscription &amp; DB Status</h2>
+    <h2>Tournament Packages &amp; DB Status</h2>
     <p><strong>Owner:</strong> {{ org.owner.username }} ({{ org.owner.email|default:org.contact_email }})</p>
-    <p><strong>Plan:</strong> {{ org.subscription.plan.name|default:"None" }}
-      {% if org.subscription %}<span class="badge badge-{{ org.subscription.status|lower }}">{{ org.subscription.get_status_display }}</span>{% endif %}
+    <p><strong>Payment Model:</strong> Per-Tournament License</p>
+    <p>
+      <strong>Available Licenses:</strong>
+      {% if available_grants_count > 0 %}
+        <span class="badge badge-active">{{ available_grants_count }} Available</span>
+      {% else %}
+        <span class="badge badge-suspended">0 Available</span>
+      {% endif %}
+      <span class="help" style="margin-left:8px;">({{ in_use_grants_count }} in use, {{ total_grants_count }} total granted)</span>
     </p>
-    {% if org.subscription.ends_at %}
-      <p><strong>Valid Until:</strong> {{ org.subscription.ends_at|date:"Y-m-d H:i" }}</p>
-    {% endif %}
-    <form method="post" action="{% url 'saas_admin:organization_action' org.id %}" class="inline" style="margin-bottom:12px;">
-      {% csrf_token %}
-      <input type="hidden" name="action" value="assign_plan">
-      <select name="plan_id" style="width:220px;margin:0;">
-        {% for p in plans %}
-        <option value="{{ p.id }}" {% if org.subscription.plan_id == p.id %}selected{% endif %}>{{ p.name }} (৳{{ p.price_bdt }})</option>
-        {% endfor %}
-      </select>
-      <button class="btn btn-ghost btn-sm" type="submit">Assign Present Plan</button>
-    </form>
 
     {% if individual_plans %}
     <form method="post" action="{% url 'saas_admin:organization_action' org.id %}" class="inline" style="margin-bottom:18px;">
       {% csrf_token %}
       <input type="hidden" name="action" value="grant_individual_package">
-      <select name="plan_id" style="width:220px;margin:0;">
+      <select name="plan_id" style="width:260px;margin:0;">
         {% for p in individual_plans %}
-        <option value="{{ p.id }}">{{ p.name }} (৳{{ p.price_bdt }})</option>
+        <option value="{{ p.id }}">{{ p.name }} (৳{{ p.price_bdt }}) — {{ p.tournaments_granted }} license(s)</option>
         {% endfor %}
       </select>
-      <button class="btn btn-primary btn-sm" type="submit">Grant Individual Tournament</button>
+      <button class="btn btn-primary btn-sm" type="submit">+ Grant Tournament Package</button>
     </form>
     {% endif %}
 

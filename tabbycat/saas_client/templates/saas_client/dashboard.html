@@ -33,26 +33,24 @@
 
   <div class="grid">
     <div class="card">
-      <div class="help">Subscription Plan</div>
-      <div style="font-size:22px;font-weight:700;margin:6px 0;">{{ usage.plan_name }}</div>
-      <div>
-        <span class="badge badge-{{ usage.subscription_status|lower }}">{{ usage.subscription_status }}</span>
-        {% if org.subscription.ends_at %}
-          <span class="help">until {{ org.subscription.ends_at|date:"Y-m-d" }}</span>
-        {% endif %}
+      <div class="help">Available Tournament Credits</div>
+      <div style="font-size:26px;font-weight:700;margin:6px 0;">
+        {{ usage.available_tournament_credits }}
+        <span class="badge {% if usage.available_tournament_credits > 0 %}badge-active{% else %}badge-pending{% endif %}" style="vertical-align:middle;font-size:12px;">
+          {% if usage.available_tournament_credits > 0 %}Ready to Use{% else %}No Credits{% endif %}
+        </span>
       </div>
-      <div style="margin-top:12px;"><a href="{% url 'saas_client:subscription' %}">Manage / Upgrade Plan &rarr;</a></div>
+      <div class="help">Buy licenses to host new tournaments</div>
+      <div style="margin-top:12px;"><a href="{% url 'saas_client:subscription' %}">Buy Tournament Credits &rarr;</a></div>
     </div>
 
     <div class="card">
-      <div class="help">Tournament Usage &amp; Individual Credits</div>
-      <div style="font-size:22px;font-weight:700;margin:6px 0;">
-        {{ usage.tournament_count }} / {% if usage.max_tournaments == 0 and usage.subscription_status != 'NONE' %}&infin;{% else %}{{ usage.max_tournaments }}{% endif %}
-        {% if usage.available_tournament_credits %}
-          <span class="badge badge-active" style="vertical-align:middle;">+{{ usage.available_tournament_credits }} Individual Credit(s)</span>
-        {% endif %}
+      <div class="help">Active Tournaments Hosted</div>
+      <div style="font-size:26px;font-weight:700;margin:6px 0;">
+        {{ usage.tournament_count }} <span class="help" style="font-size:14px;font-weight:normal;">tournament(s)</span>
       </div>
       <div class="help">Isolated schema: <code>{{ org.schema_name }}</code> · 30d name lock · 90d lifecycle</div>
+      <div style="margin-top:12px;"><a href="{% url 'saas_client:subscription' %}">View Tournament Lifecycles &rarr;</a></div>
     </div>
 
     <div class="card">

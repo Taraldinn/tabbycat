@@ -30,17 +30,21 @@ class CreateOrganizationForm(forms.Form):
         label='Tenant Tab Admin Password',
     )
     plan = forms.ModelChoiceField(
-        queryset=SubscriptionPlan.objects.filter(is_active=True).order_by('sort_order'),
+        queryset=SubscriptionPlan.objects.filter(
+            is_active=True,
+            package_type=SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
+        ).order_by('sort_order'),
         required=False,
-        label='Initial Subscription Plan',
+        label='Initial Tournament Package',
     )
     provision_now = forms.BooleanField(initial=True, required=False, label='Provision isolated schema immediately')
     notes = forms.CharField(widget=forms.Textarea(attrs={'rows': 2}), required=False)
 
     def clean_slug(self):
         slug = self.cleaned_data['slug'].strip().lower()
+        validate_org_slug(slug)
         if Organization.objects.filter(slug=slug).exists():
-            raise forms.ValidationError("An organization with this slug already exists.")
+            raise forms.ValidationError(f"The subdomain '{slug}' is already taken. Please choose another one.")
         return slug
 
     def clean(self):
@@ -126,7 +130,28 @@ class PlatformConfigForm(forms.ModelForm):
             'smtp_username',
             'smtp_password',
             'smtp_from_email',
+            'footer_brand_name',
+            'footer_tagline',
+            'footer_description',
+            'footer_promo_heading',
+            'footer_promo_text',
+            'footer_org_heading',
+            'footer_org_name',
+            'footer_org_url',
+            'footer_org_text',
+            'footer_support_email',
+            'footer_support_url',
+            'footer_docs_url',
+            'footer_github_url',
+            'footer_facebook_url',
+            'footer_copyright',
+            'footer_show_tabbycat_credits',
         ]
+        widgets = {
+            'footer_description': forms.Textarea(attrs={'rows': 2}),
+            'footer_promo_text': forms.Textarea(attrs={'rows': 2}),
+            'footer_org_text': forms.Textarea(attrs={'rows': 2}),
+        }
 
     def clean_smtp_password(self):
         pw = self.cleaned_data.get('smtp_password')

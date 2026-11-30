@@ -4,6 +4,16 @@ from django.db.models import Case, Q, Value, When
 from tournaments.models import Tournament
 
 
+def _get_platform_config():
+    try:
+        from saas.models import PlatformConfig
+        from saas.schema import public_schema_context
+        with public_schema_context():
+            return PlatformConfig.get_solo()
+    except Exception:
+        return None
+
+
 def debate_context(request):
     tournaments = Tournament.objects.filter(active=True)
 
@@ -14,6 +24,7 @@ def debate_context(request):
         'disable_sentry': getattr(settings, 'DISABLE_SENTRY', False),
         'on_local': getattr(settings, 'ON_LOCAL', False),
         'hmr': getattr(settings, 'USE_WEBPACK_SERVER', False),
+        'platform_config': _get_platform_config(),
     }
 
     if hasattr(request, 'tournament'):

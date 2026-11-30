@@ -41,7 +41,6 @@ def get_organization_limits(organization) -> Dict[str, Any]:
     limits['active_individual_grants'] = len(in_use_grants)
     limits['tracked_active_tournaments'] = tracked_active
 
-    sub = getattr(organization, 'subscription', None)
     grant_custom_domains = max(
         [g.plan.max_custom_domains for g in (available_grants + in_use_grants)],
         default=0,
@@ -51,28 +50,24 @@ def get_organization_limits(organization) -> Dict[str, Any]:
         default=0,
     )
 
-    if sub is not None:
-        plan = sub.plan
-        sub_valid = sub.is_currently_valid()
-        limits.update({
-            'plan_name': plan.name,
-            'package_type': plan.package_type,
-            'subscription_status': sub.status,
-            'is_valid': sub_valid or bool(available_grants or in_use_grants),
-            'max_tournaments': plan.max_tournaments if sub_valid else 0,
-            'max_teams_per_tournament': plan.max_teams_per_tournament if sub_valid else grant_teams,
-            'max_custom_domains': max(plan.max_custom_domains if sub_valid else 0, grant_custom_domains),
-        })
+    primary_plan = (available_grants[0].plan if available_grants
+                    else (in_use_grants[0].plan if in_use_grants else None))
+
+    limits.update({
+        'plan_name': primary_plan.name if primary_plan else 'Per-Tournament License',
+        'package_type': 'INDIVIDUAL_TOURNAMENT',
+        'subscription_status': 'ACTIVE' if available_grants else ('DEPLETED' if in_use_grants else 'NONE'),
+        'is_valid': bool(available_grants or in_use_grants),
+        'max_tournaments': len(available_grants) + len(in_use_grants),
+        'max_teams_per_tournament': grant_teams,
+        'max_custom_domains': grant_custom_domains,
+    })
+
+    total_grants = len(available_grants) + len(in_use_grants)
+    if total_grants > 0:
+        limits['tournament_limit_display'] = f"{len(in_use_grants)} / {total_grants} licenses used"
     else:
-        limits.update({
-            'is_valid': bool(available_grants or in_use_grants),
-            'max_teams_per_tournament': grant_teams,
-            'max_custom_domains': grant_custom_domains,
-        })
-        if available_grants or in_use_grants:
-            limits['plan_name'] = 'Individual Tournament Package'
-            limits['package_type'] = 'INDIVIDUAL_TOURNAMENT'
-            limits['subscription_status'] = 'ACTIVE'
+        limits['tournament_limit_display'] = "0 / 0 licenses (Buy credits)"
 
     return limits
 

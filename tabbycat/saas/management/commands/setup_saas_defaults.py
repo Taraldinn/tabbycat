@@ -5,7 +5,7 @@ from django.core.management.base import BaseCommand
 
 from saas.models import PlatformConfig
 from saas.schema import public_schema_context
-from saas_billing.models import SubscriptionPlan
+from saas_billing.models import OrganizationSubscription, SubscriptionPlan
 
 
 class Command(BaseCommand):
@@ -16,14 +16,20 @@ class Command(BaseCommand):
             config = PlatformConfig.get_solo()
             self.stdout.write(f"PlatformConfig ready (mode={config.registration_mode})")
 
+            # Deactivate legacy monthly subscription plans and expire legacy subscriptions
+            SubscriptionPlan.objects.filter(
+                package_type=SubscriptionPlan.PackageType.SUBSCRIPTION,
+            ).update(is_active=False)
+            OrganizationSubscription.objects.all().update(status=OrganizationSubscription.Status.EXPIRED)
+
             default_plans = [
                 {
                     'slug': 'free-trial',
-                    'name': 'Free Trial',
-                    'package_type': SubscriptionPlan.PackageType.SUBSCRIPTION,
-                    'tagline': 'Try Tabbycat SaaS with 1 tournament',
+                    'name': 'Free Trial (1 Tournament)',
+                    'package_type': SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
+                    'tagline': 'Try Tabbycat SaaS with 1 complimentary tournament license',
                     'price_bdt': 0,
-                    'billing_cycle_days': 14,
+                    'billing_cycle_days': 90,
                     'max_tournaments': 1,
                     'tournaments_granted': 1,
                     'max_teams_per_tournament': 40,
@@ -33,40 +39,6 @@ class Command(BaseCommand):
                     'is_trial': True,
                     'is_active': True,
                     'sort_order': 1,
-                },
-                {
-                    'slug': 'club-monthly',
-                    'name': 'Club Monthly',
-                    'package_type': SubscriptionPlan.PackageType.SUBSCRIPTION,
-                    'tagline': 'For debate societies hosting regular tournaments',
-                    'price_bdt': 1500,
-                    'billing_cycle_days': 30,
-                    'max_tournaments': 3,
-                    'tournaments_granted': 1,
-                    'max_teams_per_tournament': 120,
-                    'max_custom_domains': 1,
-                    'name_lock_days': 30,
-                    'auto_deactivate_days': 90,
-                    'is_trial': False,
-                    'is_active': True,
-                    'sort_order': 2,
-                },
-                {
-                    'slug': 'circuit-pro',
-                    'name': 'Circuit Pro',
-                    'package_type': SubscriptionPlan.PackageType.SUBSCRIPTION,
-                    'tagline': 'Unlimited tournaments and custom domains for major circuits',
-                    'price_bdt': 4500,
-                    'billing_cycle_days': 90,
-                    'max_tournaments': 0,
-                    'tournaments_granted': 1,
-                    'max_teams_per_tournament': 0,
-                    'max_custom_domains': 5,
-                    'name_lock_days': 30,
-                    'auto_deactivate_days': 90,
-                    'is_trial': False,
-                    'is_active': True,
-                    'sort_order': 3,
                 },
                 {
                     'slug': 'single-tournament',
@@ -83,7 +55,7 @@ class Command(BaseCommand):
                     'auto_deactivate_days': 90,
                     'is_trial': False,
                     'is_active': True,
-                    'sort_order': 10,
+                    'sort_order': 2,
                 },
                 {
                     'slug': 'major-tournament',
@@ -100,12 +72,15 @@ class Command(BaseCommand):
                     'auto_deactivate_days': 90,
                     'is_trial': False,
                     'is_active': True,
-                    'sort_order': 11,
+                    'sort_order': 3,
                 },
             ]
             for item in default_plans:
                 slug = item.pop('slug')
                 plan, created = SubscriptionPlan.objects.get_or_create(slug=slug, defaults=item)
+                if not created:
+                    SubscriptionPlan.objects.filter(slug=slug).update(**item)
+                    plan.refresh_from_db()
                 verb = "Created" if created else "Verified"
                 self.stdout.write(f"  {verb} plan: {plan.name} [{plan.package_type}]")
 

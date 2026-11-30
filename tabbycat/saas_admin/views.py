@@ -19,6 +19,7 @@ from saas.urls_helper import (
     get_org_default_domain_for_request,
     get_org_primary_domain_for_request,
 )
+from saas.views_api import check_slug_availability
 from saas_billing.models import (
     OrganizationSubscription,
     PaymentRequest,
@@ -257,7 +258,8 @@ def organization_create(request):
 
             plan = form.cleaned_data.get('plan')
             if plan:
-                OrganizationSubscription.activate_for_plan(org, plan, is_trial=plan.is_trial)
+                for _ in range(max(1, plan.tournaments_granted)):
+                    TournamentPackageGrant.objects.create(organization=org, plan=plan)
 
             if form.cleaned_data.get('provision_now'):
                 provision_tenant_schema(
@@ -304,15 +306,14 @@ def organization_detail(request, org_id):
     stats = get_schema_stats(org.schema_name) if org.db_provisioned else None
     domains = org.domains.all()
     payments = org.payment_requests.select_related('plan')[:10]
-    subscription_plans = SubscriptionPlan.objects.filter(
-        is_active=True,
-        package_type=SubscriptionPlan.PackageType.SUBSCRIPTION,
-    ).order_by('sort_order')
     individual_plans = SubscriptionPlan.objects.filter(
         is_active=True,
         package_type=SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
     ).order_by('sort_order')
     grants = org.tournament_grants.select_related('plan').order_by('-granted_at')[:20]
+    available_grants_count = org.tournament_grants.filter(status=TournamentPackageGrant.Status.AVAILABLE).count()
+    in_use_grants_count = org.tournament_grants.filter(status=TournamentPackageGrant.Status.IN_USE).count()
+    total_grants_count = org.tournament_grants.count()
     tournament_records = org.tournament_records.select_related('package_grant__plan').all()[:20]
     return render(request, 'saas_admin/organization_detail.html', {
         'org': org,
@@ -322,8 +323,10 @@ def organization_detail(request, org_id):
         'stats': stats,
         'domains': domains,
         'payments': payments,
-        'plans': subscription_plans,
         'individual_plans': individual_plans,
+        'available_grants_count': available_grants_count,
+        'in_use_grants_count': in_use_grants_count,
+        'total_grants_count': total_grants_count,
         'grants': grants,
         'tournament_records': tournament_records,
         'reset_form': ResetTenantAdminPasswordForm(initial={'username': org.initial_admin_username or 'admin'}),
@@ -346,33 +349,19 @@ def organization_status_action(request, org_id):
         org.ensure_system_domain()
         SaaSAuditLog.objects.create(actor=request.user, organization=org, action='org.activated')
         messages.success(request, f"Activated '{org.name}'.")
-    elif action == 'assign_plan':
+    elif action in ('assign_plan', 'grant_individual_package'):
         plan_id = request.POST.get('plan_id')
         plan = get_object_or_404(SubscriptionPlan, pk=plan_id)
-        OrganizationSubscription.activate_for_plan(org, plan, is_trial=plan.is_trial)
-        SaaSAuditLog.objects.create(
-            actor=request.user,
-            organization=org,
-            action='subscription.assigned',
-            details={'plan': plan.slug},
-        )
-        messages.success(request, f"Assigned plan '{plan.name}' to '{org.name}'.")
-    elif action == 'grant_individual_package':
-        plan_id = request.POST.get('plan_id')
-        plan = get_object_or_404(
-            SubscriptionPlan,
-            pk=plan_id,
-            package_type=SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
-        )
-        for _ in range(max(1, plan.tournaments_granted)):
+        granted_count = max(1, plan.tournaments_granted)
+        for _ in range(granted_count):
             TournamentPackageGrant.objects.create(organization=org, plan=plan)
         SaaSAuditLog.objects.create(
             actor=request.user,
             organization=org,
             action='package.individual_granted',
-            details={'plan': plan.slug, 'count': plan.tournaments_granted},
+            details={'plan': plan.slug, 'count': granted_count},
         )
-        messages.success(request, f"Granted {plan.tournaments_granted} '{plan.name}' license(s) to '{org.name}'.")
+        messages.success(request, f"Granted {granted_count} '{plan.name}' tournament license(s) to '{org.name}'.")
     return redirect('saas_admin:organization_detail', org_id=org.id)
 
 

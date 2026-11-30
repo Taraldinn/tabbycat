@@ -1,7 +1,7 @@
 {% load debate_tags static i18n cache %}
 {% get_current_language as LANGUAGE_CODE %}
 
-{% cache 600 footer tournament LANGUAGE_CODE %}
+{% cache 600 footer tournament LANGUAGE_CODE platform_config.updated_at|date:"U" %}
 <div class="row mt-3">
 
   <div class="navbar navbar-light container-fluid small">
@@ -9,51 +9,102 @@
     <div class="row mt-3 mb-2">
 
       <div class="col-lg-6 col-md-5">
+        {% if platform_config and not platform_config.footer_show_tabbycat_credits %}
+          <h6 class="d-inline-block">
+            {% if tournament %}
+              {{ tournament }} &middot; {{ platform_config.footer_brand_name|default:"Tabbycat SaaS" }}
+            {% else %}
+              {{ platform_config.footer_brand_name|default:"Tabbycat SaaS" }}
+            {% endif %}
+          </h6>
+          <p class="text-muted">
+            {% if platform_config.footer_description %}
+              {{ platform_config.footer_description|linebreaksbr }}
+            {% elif platform_config.footer_tagline %}
+              {{ platform_config.footer_tagline }}
+            {% endif %}
+          </p>
+        {% else %}
+          <h6 class="d-inline-block">
+            {% if tournament and tabbycat_codename %}
+              {% blocktrans trimmed %}{{ tournament }} runs on Tabbycat {{ tabbycat_version }} ({{ tabbycat_codename }}) {% endblocktrans %}
+            {% else %}
+              {% blocktrans trimmed %}This site runs on Tabbycat {{ tabbycat_version }} ({{ tabbycat_codename }}) {% endblocktrans %}
+            {% endif %}
+          </h6>
+          <p class="text-muted">
+            {% if platform_config.footer_description %}
+              {{ platform_config.footer_description|linebreaksbr }}
+            {% else %}
+              {% blocktrans trimmed %}
+                Tabbycat is an open-source project developed by volunteers and is free to use.
+              {% endblocktrans %}
+              {% if tournament and tournament.billable_teams > 0 %}
+                {% blocktrans trimmed with amount=tournament.billable_teams %}
+                  For a tournament of this size, we suggest <a href="https://opencollective.com/tabbycat/contribute/licensing-29466/checkout?amount={{ amount }}">a donation of <strong>${{ amount }}</strong></a>.
+                {% endblocktrans %}
+                <a href="https://opencollective.com/tabbycat">
+                  {% trans "Learn more about donating." %}
+                </a>
+              {% else %}
+                {% blocktrans trimmed %}
+                  <a href="https://opencollective.com/tabbycat">Donations to Tabbycat from individuals or organisations</a> are much appreciated and help us to continue to develop, support, and maintain Tabbycat.
+                {% endblocktrans %}
+              {% endif %}
+            {% endif %}
+          </p>
+        {% endif %}
+      </div>
+
+      {% if not platform_config or platform_config.footer_show_tabbycat_credits or platform_config.footer_promo_heading or platform_config.footer_promo_text %}
+      <div class="col-lg-4 col-md-4 mt-2 mt-md-0">
         <h6 class="d-inline-block">
-          {% if tournament and tabbycat_codename %}
-            {% blocktrans trimmed %}{{ tournament }} runs on Tabbycat {{ tabbycat_version }} ({{ tabbycat_codename }}) {% endblocktrans %}
+          {% if platform_config and platform_config.footer_promo_heading %}
+            {{ platform_config.footer_promo_heading }}
           {% else %}
-            {% blocktrans trimmed %}This site runs on Tabbycat {{ tabbycat_version }} ({{ tabbycat_codename }}) {% endblocktrans %}
+            {% blocktrans trimmed %}Still timing debates with the stopwatch app?{% endblocktrans %}
           {% endif %}
         </h6>
         <p class="text-muted">
-          {% blocktrans trimmed %}
-            Tabbycat is an open-source project developed by volunteers and is free to use.
-          {% endblocktrans %}
-          {% if tournament and tournament.billable_teams > 0 %}
-            {% blocktrans trimmed with amount=tournament.billable_teams %}
-              For a tournament of this size, we suggest <a href="https://opencollective.com/tabbycat/contribute/licensing-29466/checkout?amount={{ amount }}">a donation of <strong>${{ amount }}</strong></a>.
-            {% endblocktrans %}
-            <a href="https://opencollective.com/tabbycat">
-              {% trans "Learn more about donating." %}
-            </a>
+          {% if platform_config and platform_config.footer_promo_text %}
+            {{ platform_config.footer_promo_text|linebreaksbr }}
           {% else %}
             {% blocktrans trimmed %}
-              <a href="https://opencollective.com/tabbycat">Donations to Tabbycat from individuals or organisations</a> are much appreciated and help us to continue to develop, support, and maintain Tabbycat.
+              Using an app designed for debate timekeeping makes speaking and adjudicating easier!
+              Check out <a href="https://itunes.apple.com/app/apple-store/id1156065589?pt=814172&ct=Tabbycat%20Installs&mt=8">Timekept</a> (iPhone/iPad)
+              or <a href="https://play.google.com/store/apps/details?id=net.czlee.debatekeeper&referrer=utm_source%3Dtabbycat%26utm_medium%3Dfooter">Debatekeeper</a> (Android).
             {% endblocktrans %}
           {% endif %}
         </p>
       </div>
+      {% endif %}
 
-      <div class="col-lg-4 col-md-4 mt-2 mt-md-0">
-        <h6 class="d-inline-block">{% blocktrans trimmed %}Still timing debates with the stopwatch app?{% endblocktrans %}</h6>
-        <p class="text-muted">
-          {% blocktrans trimmed %}
-            Using an app designed for debate timekeeping makes speaking and adjudicating easier!
-            Check out <a href="https://itunes.apple.com/app/apple-store/id1156065589?pt=814172&ct=Tabbycat%20Installs&mt=8">Timekept</a> (iPhone/iPad)
-            or <a href="https://play.google.com/store/apps/details?id=net.czlee.debatekeeper&referrer=utm_source%3Dtabbycat%26utm_medium%3Dfooter">Debatekeeper</a> (Android).
-          {% endblocktrans %}
-        </p>
-      </div>
-
+      {% if not platform_config or platform_config.footer_org_heading or platform_config.footer_org_text or platform_config.footer_org_name %}
       <div class="col-lg-2 col-md-3 mt-2 mt-md-0">
-        <h6 class="d-inline-block">{% blocktrans trimmed %}Our Organisation{% endblocktrans %}</h6>
+        <h6 class="d-inline-block">
+          {% if platform_config and platform_config.footer_org_heading %}
+            {{ platform_config.footer_org_heading }}
+          {% else %}
+            {% blocktrans trimmed %}Our Organisation{% endblocktrans %}
+          {% endif %}
+        </h6>
         <p class="text-muted">
-          {% blocktrans trimmed %}
-            Tabbycat is supported by the <a href="https://tabbycat-debate.org/">Tabbycat Debate Association</a>, a non-profit for advancing open debate technology.
-          {% endblocktrans %}
+          {% if platform_config and platform_config.footer_org_text %}
+            {{ platform_config.footer_org_text|linebreaksbr }}
+          {% elif platform_config and platform_config.footer_org_name %}
+            {% if platform_config.footer_org_url %}
+              <a href="{{ platform_config.footer_org_url }}">{{ platform_config.footer_org_name }}</a>
+            {% else %}
+              {{ platform_config.footer_org_name }}
+            {% endif %}
+          {% else %}
+            {% blocktrans trimmed %}
+              Tabbycat is supported by the <a href="https://tabbycat-debate.org/">Tabbycat Debate Association</a>, a non-profit for advancing open debate technology.
+            {% endblocktrans %}
+          {% endif %}
         </p>
       </div>
+      {% endif %}
 
      <div class="w-100"></div>
 
@@ -66,37 +117,58 @@
               Language {% if LANGUAGE_CODE != 'en' and local_language_label != "Language" %} / {{ local_language_label }}{% endif %}
             </a>
           </li>
+          {% if not platform_config or platform_config.footer_github_url %}
           <li class="nav-item p-2">
             <i data-feather="github"></i>
-            <a class="nav-link p-0 d-inline-block" href="https://github.com/TabbycatDebate/tabbycat/">
+            <a class="nav-link p-0 d-inline-block" href="{{ platform_config.footer_github_url|default:'https://github.com/TabbycatDebate/tabbycat/' }}">
               {% trans "GitHub" %}
             </a>
           </li>
+          {% endif %}
+          {% if not platform_config or platform_config.footer_docs_url %}
           <li class="nav-item p-2">
             <i data-feather="book"></i>
-            <a class="nav-link p-0 d-inline-block" href="https://tabbycat.readthedocs.io/en/stable/">
+            <a class="nav-link p-0 d-inline-block" href="{{ platform_config.footer_docs_url|default:'https://tabbycat.readthedocs.io/en/stable/' }}">
               {% trans "Documentation" %}
             </a>
           </li>
+          {% endif %}
+          {% if not platform_config or platform_config.footer_support_url %}
           <li class="nav-item p-2">
             <i data-feather="help-circle"></i>
-            <a class="nav-link p-0 d-inline-block" href="https://tabbycat.readthedocs.io/en/stable/about/support.html">
+            <a class="nav-link p-0 d-inline-block" href="{{ platform_config.footer_support_url|default:'https://tabbycat.readthedocs.io/en/stable/about/support.html' }}">
               {% trans "Support" %}
             </a>
           </li>
+          {% endif %}
+          {% if platform_config and platform_config.footer_support_email %}
+          <li class="nav-item p-2">
+            <i data-feather="mail"></i>
+            <a class="nav-link p-0 d-inline-block" href="mailto:{{ platform_config.footer_support_email }}">
+              {{ platform_config.footer_support_email }}
+            </a>
+          </li>
+          {% endif %}
+          {% if not platform_config or platform_config.footer_facebook_url %}
           <li class="nav-item p-2">
             <i data-feather="facebook"></i>
-            <a class="nav-link p-0 d-inline-block" href="https://www.facebook.com/TabbycatDebate/">
+            <a class="nav-link p-0 d-inline-block" href="{{ platform_config.footer_facebook_url|default:'https://www.facebook.com/TabbycatDebate/' }}">
               {% trans "Facebook" %}
             </a>
           </li>
+          {% endif %}
+          {% if not platform_config or platform_config.footer_show_tabbycat_credits %}
           <li class="nav-item p-2">
             <i data-feather="upload-cloud"></i>
             <a class="nav-link p-0 d-inline-block" href="https://github.com/TabbycatDebate/tabbycat#%EF%B8%8F-installation">
               {% trans "Set Up A Copy" %}
             </a>
           </li>
+          {% endif %}
         </ul>
+        {% if platform_config and platform_config.footer_copyright %}
+          <p class="text-center text-muted mb-0 mt-1">{{ platform_config.footer_copyright }}</p>
+        {% endif %}
       </div>
     </div>
 

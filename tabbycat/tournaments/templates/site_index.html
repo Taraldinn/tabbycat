@@ -54,6 +54,19 @@
 <div class="list-group mt-2">
   {% if user.is_superuser %}
 
+    {% if request.tenant %}
+      {% if request.tenant_limits.tournament_limit_display %}
+        {% blocktrans trimmed asvar text with usage=request.tenant_limits.tournament_limit_display %}
+          Increase limit ({{ usage }})
+        {% endblocktrans %}
+      {% else %}
+        {% trans "Increase limit" as text %}
+      {% endif %}
+      {% with url=request.client_subscription_url %}
+        {% include "components/item-action.html" with icon="credit-card" %}
+      {% endwith %}
+    {% endif %}
+
     {% trans "New Tournament" as text %}{% url 'tournament-create' as url %}
     {% include "components/item-action.html" with icon="plus-circle" %}
 

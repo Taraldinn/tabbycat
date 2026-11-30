@@ -16,7 +16,7 @@
         {% else %}
           {% include "nav/logo.html" with width=33 height=33 alt=logo_alt %}
         {% endif %}
-        {% if tournament %}{{ tournament }}{% else %}Tabbycat{% endif %}
+        {% if tournament %}{{ tournament }}{% elif request.tenant %}{{ request.tenant.name }}{% else %}Tabbycat{% endif %}
       </button>
 
       <div class="dropdown-menu" aria-labelledby="tournamentdrop">
@@ -78,7 +78,7 @@
       {% else %}
         <a class="navbar-brand" href="/">
           {% include "nav/logo.html" with width=33 height=33 alt=logo_alt %}
-          Tabbycat
+          {% if request.tenant %}{{ request.tenant.name }}{% else %}Tabbycat{% endif %}
         </a>
       {% endif %}
 

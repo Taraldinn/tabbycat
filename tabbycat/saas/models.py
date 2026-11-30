@@ -197,6 +197,90 @@ class PlatformConfig(models.Model):
         default='',
         help_text=_('Global default From email (e.g. Tabbycat <noreply@yourdomain.com>).'),
     )
+    footer_brand_name = models.CharField(
+        max_length=120,
+        default='Tabbycat SaaS',
+        help_text=_('Brand name displayed in the landing and tenant footers.'),
+    )
+    footer_tagline = models.CharField(
+        max_length=255,
+        blank=True,
+        default='Multi-Tenant Debate Tabulation Platform',
+        help_text=_('Short tagline shown next to the brand name in the SaaS landing footer.'),
+    )
+    footer_description = models.TextField(
+        blank=True,
+        default='',
+        help_text=_('Optional description shown in the left column of the tenant tournament footer.'),
+    )
+    footer_promo_heading = models.CharField(
+        max_length=120,
+        blank=True,
+        default='Still timing debates with the stopwatch app?',
+        help_text=_('Heading for the middle column in the tenant tournament footer.'),
+    )
+    footer_promo_text = models.TextField(
+        blank=True,
+        default='',
+        help_text=_('Custom text for the middle column in the tenant footer (leave blank to use default timekeeping links).'),
+    )
+    footer_org_heading = models.CharField(
+        max_length=120,
+        blank=True,
+        default='Our Organisation',
+        help_text=_('Heading for the organisation column in the tenant footer.'),
+    )
+    footer_org_name = models.CharField(
+        max_length=120,
+        blank=True,
+        default='Tabbycat Debate Association',
+        help_text=_('Organisation name linked in the footer.'),
+    )
+    footer_org_url = models.URLField(
+        blank=True,
+        default='https://tabbycat-debate.org/',
+        help_text=_('Organisation website URL.'),
+    )
+    footer_org_text = models.TextField(
+        blank=True,
+        default='',
+        help_text=_('Optional custom organisation description (leave blank to use default).'),
+    )
+    footer_support_email = models.EmailField(
+        blank=True,
+        default='',
+        help_text=_('Optional support email shown in the footer.'),
+    )
+    footer_support_url = models.URLField(
+        blank=True,
+        default='https://tabbycat.readthedocs.io/en/stable/about/support.html',
+        help_text=_('Support link URL (leave blank to hide).'),
+    )
+    footer_docs_url = models.URLField(
+        blank=True,
+        default='https://tabbycat.readthedocs.io/en/stable/',
+        help_text=_('Documentation link URL (leave blank to hide).'),
+    )
+    footer_github_url = models.URLField(
+        blank=True,
+        default='https://github.com/TabbycatDebate/tabbycat/',
+        help_text=_('GitHub link URL (leave blank to hide).'),
+    )
+    footer_facebook_url = models.URLField(
+        blank=True,
+        default='https://www.facebook.com/TabbycatDebate/',
+        help_text=_('Facebook link URL (leave blank to hide).'),
+    )
+    footer_copyright = models.CharField(
+        max_length=255,
+        blank=True,
+        default='',
+        help_text=_('Optional copyright / bottom notice shown in the footer.'),
+    )
+    footer_show_tabbycat_credits = models.BooleanField(
+        default=True,
+        help_text=_('Show Tabbycat version, OpenCollective donation text, and "Set Up A Copy" link in the tenant footer.'),
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     @classmethod

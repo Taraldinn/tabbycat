@@ -15,12 +15,25 @@
     {% for field in form %}
       <div class="form-row">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+        {% if field.name == 'slug' or field.name == 'organization_slug' %}
+          <div class="slug-input-group">
+            {{ field }}
+            <span class="slug-addon">.{{ tenant_base }}</span>
+          </div>
+          <div class="slug-feedback" id="slug-feedback"></div>
+          <div class="slug-preview" id="slug-preview">
+            Tenant Tab site will live at: <code>{{ saas_scheme }}://{{ field.value|default:'your-subdomain' }}.{{ tenant_base }}</code>
+          </div>
+        {% else %}
+          {{ field }}
+        {% endif %}
+        {% if field.help_text and field.name != 'slug' and field.name != 'organization_slug' %}<div class="help">{{ field.help_text }}</div>{% endif %}
         {% if field.errors %}<div class="msg msg-error" style="margin-top:6px;">{{ field.errors }}</div>{% endif %}
       </div>
     {% endfor %}
     <button class="btn btn-primary" type="submit">Create &amp; Provision Organization</button>
   </form>
 </div>
+{% url 'saas_admin:check_slug' as admin_check_url %}
+{% include "saas/slug_checker.html" with check_slug_url=admin_check_url %}
 {% endblock %}

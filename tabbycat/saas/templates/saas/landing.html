@@ -126,41 +126,8 @@
   <section id="pricing" class="section-pad" style="background:#ffffff; border-top:1px solid #e9ecef;">
     <div class="container">
       <div class="mb-4">
-        <h2 class="font-weight-bold">Present System — Organization Subscriptions</h2>
-        <p class="text-muted">Ongoing organization plans for university debate clubs, nationals, and circuits.</p>
-      </div>
-      <div class="row">
-        {% for plan in plans %}
-        <div class="col-md-4 mb-4">
-          <div class="plan-card d-flex flex-column">
-            <h4>{{ plan.name }}</h4>
-            <p class="text-muted small">{{ plan.tagline }}</p>
-            <div class="plan-price">
-              {% if plan.price_bdt == 0 %}Free{% else %}৳{{ plan.price_bdt }}{% endif %}
-              <small class="text-muted font-weight-normal" style="font-size: 0.9rem;">/ {{ plan.billing_cycle_days }} days</small>
-            </div>
-            <ul class="list-unstyled text-muted mb-4" style="line-height: 1.9;">
-              <li>&bull; Tournaments: <strong>{% if plan.max_tournaments == 0 %}Unlimited{% else %}{{ plan.max_tournaments }}{% endif %}</strong></li>
-              <li>&bull; Teams / Tournament: <strong>{% if plan.max_teams_per_tournament == 0 %}Unlimited{% else %}{{ plan.max_teams_per_tournament }}{% endif %}</strong></li>
-              <li>&bull; Custom Domains: <strong>{{ plan.max_custom_domains }}</strong></li>
-              <li>&bull; Policy: <strong>{{ plan.name_lock_days }}d name lock · {{ plan.auto_deactivate_days }}d active</strong></li>
-            </ul>
-            <a href="{{ client_base }}/register/" class="btn btn-tc mt-auto">Get Started</a>
-          </div>
-        </div>
-        {% empty %}
-        <div class="col-12">
-          <div class="feature-card">
-            <p class="mb-0 text-muted">Plans are being configured. <a href="{{ client_base }}/register/">Register your organization</a> to get started.</p>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-
-      {% if individual_plans %}
-      <div class="mt-4 mb-4 pt-3 border-top">
-        <h2 class="font-weight-bold">Individual Tournament Packages</h2>
-        <p class="text-muted">Pay per tournament with a 3-month active lifecycle and 1-month name-change lock.</p>
+        <h2 class="font-weight-bold">Tournament Packages (Pay-Per-Tournament)</h2>
+        <p class="text-muted">Pay only for the tournaments you host. Each license includes 3 months active lifecycle and 1-month name-change protection.</p>
       </div>
       <div class="row">
         {% for plan in individual_plans %}
@@ -169,29 +136,55 @@
             <h4>{{ plan.name }}</h4>
             <p class="text-muted small">{{ plan.tagline }}</p>
             <div class="plan-price">
-              ৳{{ plan.price_bdt }}
-              <small class="text-muted font-weight-normal" style="font-size: 0.9rem;">/ {{ plan.tournaments_granted }} tournament</small>
+              {% if plan.price_bdt == 0 %}Free Trial{% else %}৳{{ plan.price_bdt }}{% endif %}
+              <small class="text-muted font-weight-normal" style="font-size: 0.9rem;">/ {{ plan.tournaments_granted }} tournament license</small>
             </div>
             <ul class="list-unstyled text-muted mb-4" style="line-height: 1.9;">
               <li>&bull; Teams / Tournament: <strong>{% if plan.max_teams_per_tournament == 0 %}Unlimited{% else %}{{ plan.max_teams_per_tournament }}{% endif %}</strong></li>
               <li>&bull; Custom Domains: <strong>{{ plan.max_custom_domains }}</strong></li>
               <li>&bull; Anti-Reuse Guard: <strong>Name locked after {{ plan.name_lock_days }} days · Deactivates after {{ plan.auto_deactivate_days }} days</strong></li>
             </ul>
-            <a href="{{ client_base }}/register/" class="btn btn-tc mt-auto">Purchase Package</a>
+            <a href="{{ client_base }}/register/" class="btn btn-tc mt-auto">Get Started</a>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <div class="feature-card">
+            <p class="mb-0 text-muted">Tournament packages are being configured. <a href="{{ client_base }}/register/">Register your organization</a> to get started.</p>
           </div>
         </div>
         {% endfor %}
       </div>
-      {% endif %}
+    </div>
+  </section>
     </div>
   </section>
 
   <footer class="saas-footer">
-    <div class="container d-flex flex-wrap justify-content-between align-items-center">
-      <div><strong>Tabbycat SaaS</strong> &middot; Multi-Tenant Debate Tabulation Platform</div>
-      <div class="d-flex" style="gap: 16px;">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center" style="gap: 12px;">
+      <div>
+        <strong>{{ config.footer_brand_name|default:"Tabbycat SaaS" }}</strong>
+        {% if config.footer_tagline %} &middot; {{ config.footer_tagline }}{% endif %}
+        {% if config.footer_org_name %}
+          &middot;
+          {% if config.footer_org_url %}
+            <a href="{{ config.footer_org_url }}" target="_blank" rel="noopener">{{ config.footer_org_name }}</a>
+          {% else %}
+            {{ config.footer_org_name }}
+          {% endif %}
+        {% endif %}
+        {% if config.footer_copyright %}
+          <div style="font-size: 0.85em; opacity: 0.8; margin-top: 4px;">{{ config.footer_copyright }}</div>
+        {% endif %}
+      </div>
+      <div class="d-flex flex-wrap" style="gap: 16px;">
         <a href="{{ client_base }}/login/">Client Sign In</a>
         <a href="{{ client_base }}/register/">Register Organization</a>
+        {% if config.footer_docs_url %}<a href="{{ config.footer_docs_url }}" target="_blank" rel="noopener">Docs</a>{% endif %}
+        {% if config.footer_support_url %}<a href="{{ config.footer_support_url }}" target="_blank" rel="noopener">Support</a>{% endif %}
+        {% if config.footer_support_email %}<a href="mailto:{{ config.footer_support_email }}">{{ config.footer_support_email }}</a>{% endif %}
+        {% if config.footer_github_url %}<a href="{{ config.footer_github_url }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
+        {% if config.footer_facebook_url %}<a href="{{ config.footer_facebook_url }}" target="_blank" rel="noopener">Facebook</a>{% endif %}
       </div>
     </div>
   </footer>
