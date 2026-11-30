@@ -1,9 +1,21 @@
 # Copying this over will mess up database settings
 */*/settings_local.py
 
+# Version control & CI
+.git/
+.github/
+
 # Dependencies
 node_modules/
 venv/
+.venv/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Compilations
 tabbycat/staticfiles/

@@ -6,34 +6,38 @@ FROM python:3.15
 SHELL ["/bin/bash", "--login", "-c"]
 
 # Just needed for all things python (note this is setting an env variable)
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONUNBUFFERED=1
 # Needed for correct settings input
-ENV IN_DOCKER 1
+ENV IN_DOCKER=1
+ENV PIP_ROOT_USER_ACTION=ignore
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
-# Setup Node/NPM
-RUN apt-get update && apt-get install -y --no-install-recommends curl nginx && rm -rf /var/lib/apt/lists/*
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+# Setup OS packages, nvm, and Python packaging tools (cached unless base image changes)
+RUN apt-get update && apt-get install -y --no-install-recommends curl nginx && rm -rf /var/lib/apt/lists/* \
+    && curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash \
+    && git config --global url."https://".insteadOf git:// \
+    && pip install --no-cache-dir --upgrade pip pipenv
 
-# Copy all our files into the baseimage and cd to that directory
 WORKDIR /tcd
-COPY . /tcd/
 
+# Install Node version (cached unless .nvmrc changes)
+COPY .nvmrc /tcd/
 RUN nvm install && nvm use
 
-# Set git to use HTTPS (SSH is often blocked by firewalls)
-RUN git config --global url."https://".insteadOf git://
-
-# Install our node/python requirements
-ENV PIP_ROOT_USER_ACTION=ignore
-RUN pip install --upgrade pip
-RUN pip install pipenv
+# Install Python dependencies (cached unless Pipfile/Pipfile.lock change)
+COPY Pipfile Pipfile.lock /tcd/
 RUN pipenv install --system --skip-lock
-ENV NPM_CONFIG_UPDATE_NOTIFIER=false
+
+# Install Node dependencies (cached unless package.json/package-lock.json change)
+COPY package.json package-lock.json /tcd/
 RUN npm ci --no-audit --no-fund --loglevel=error
 
-# Compile all the static files
-RUN npm run build
-RUN python ./tabbycat/manage.py collectstatic --noinput -v 0
+# Copy application source last so code edits skip dependency installs
+COPY . /tcd/
+
+# Compile static files
+RUN npm run build \
+    && python ./tabbycat/manage.py collectstatic --noinput -v 0
 
 EXPOSE 8000
 CMD ["./bin/docker-run-honcho.sh"]
