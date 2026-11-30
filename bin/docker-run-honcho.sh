@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 #   Shorthand to migrate and run honcho in docker / railpack / cloud platforms
 
+# Ensure Railpack virtualenv binaries (python, honcho, gunicorn) are on PATH if present
+if [ -d /app/.venv/bin ]; then
+    export PATH="/app/.venv/bin:$PATH"
+fi
+
 # Ensure /tcd symlink points to working directory if running in /app or custom root
 if [ ! -d /tcd ] && [ -d "$(pwd)" ]; then
     ln -s "$(pwd)" /tcd 2>/dev/null || true
