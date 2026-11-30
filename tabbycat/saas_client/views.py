@@ -253,8 +253,44 @@ def subscription_checkout(request, plan_id):
         return redirect('saas_client:create_org')
     plan = get_object_or_404(SubscriptionPlan, pk=plan_id, is_active=True)
     config = PlatformConfig.get_solo()
+    is_free_plan = plan.price_bdt <= 0
 
     if request.method == 'POST':
+        if is_free_plan:
+            already_requested = PaymentRequest.objects.filter(
+                organization=org,
+                plan=plan,
+                status__in=[PaymentRequest.Status.PENDING, PaymentRequest.Status.APPROVED],
+            ).exists()
+            if already_requested:
+                messages.info(request, f"You have already requested or claimed '{plan.name}' for '{org.name}'.")
+                return redirect('saas_client:subscription')
+            payment = PaymentRequest.objects.create(
+                organization=org,
+                plan=plan,
+                submitted_by=request.user,
+                payment_method=PaymentRequest.Method.BANK,
+                amount_bdt=0,
+                transaction_id=f"FREE-{org.id}-{int(timezone.now().timestamp())}",
+                sender_number='N/A',
+                notes=(request.POST.get('notes') or 'Free package request').strip(),
+            )
+            SaaSAuditLog.objects.create(
+                actor=request.user,
+                organization=org,
+                action='payment.submitted',
+                details={
+                    'payment_id': payment.id,
+                    'method': payment.payment_method,
+                    'transaction_id': payment.transaction_id,
+                    'plan': plan.slug,
+                },
+            )
+            send_payment_submitted_email(payment, request=request)
+            send_admin_new_payment_email(payment, request=request)
+            messages.success(request, f"Request for '{plan.name}' submitted for admin verification.")
+            return redirect('saas_client:subscription')
+
         form = ManualPaymentForm(request.POST)
         if form.is_valid():
             payment = PaymentRequest.objects.create(
@@ -286,7 +322,7 @@ def subscription_checkout(request, plan_id):
             )
             return redirect('saas_client:subscription')
     else:
-        form = ManualPaymentForm()
+        form = None if is_free_plan else ManualPaymentForm()
 
     return render(request, 'saas_client/checkout.html', {
         'org': org,
@@ -294,6 +330,7 @@ def subscription_checkout(request, plan_id):
         'plan': plan,
         'config': config,
         'form': form,
+        'is_free_plan': is_free_plan,
     })
 
 

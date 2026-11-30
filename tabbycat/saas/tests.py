@@ -982,6 +982,39 @@ class SlugAvailabilityAndFormsTestCase(SaaSBaseTransactionTestCase):
         orgs_after = self.client.get('/organizations/', HTTP_HOST='admin.example.com')
         self.assertContains(orgs_after, 'Single Tournament Package (1 avail / 1 total)')
 
+    def test_free_package_checkout_does_not_require_trxid(self):
+        from saas_billing.models import PaymentRequest, SubscriptionPlan
+
+        free_pkg = SubscriptionPlan.objects.create(
+            name='Free Trial (1 Tournament)',
+            slug='free-trial-test',
+            package_type=SubscriptionPlan.PackageType.INDIVIDUAL_TOURNAMENT,
+            price_bdt=0,
+            billing_cycle_days=90,
+            tournaments_granted=1,
+            max_tournaments=1,
+            is_trial=True,
+            sort_order=1,
+        )
+        Organization.objects.create(name='Free Org', slug='freeorg', owner=self.owner)
+        self.client.force_login(self.owner)
+
+        get_resp = self.client.get(f'/subscription/checkout/{free_pkg.id}/', HTTP_HOST='client.example.com')
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertContains(get_resp, 'Submit Free Package Request')
+        self.assertNotContains(get_resp, 'Transaction ID (TrxID)')
+
+        post_resp = self.client.post(
+            f'/subscription/checkout/{free_pkg.id}/',
+            {'notes': 'Trial for campus tournament'},
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(post_resp.status_code, 302)
+        payment = PaymentRequest.objects.get(plan=free_pkg)
+        self.assertEqual(payment.amount_bdt, 0)
+        self.assertEqual(payment.status, PaymentRequest.Status.PENDING)
+        self.assertTrue(payment.transaction_id.startswith('FREE-'))
+
 
 @override_settings(
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',

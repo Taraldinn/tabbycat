@@ -3,12 +3,30 @@
 {% block content %}
 <div class="topbar">
   <div>
-    <h1>Pay for {{ plan.name }} &mdash; ৳{{ plan.price_bdt }}</h1>
-    <p class="page-subtitle">Send the exact amount to one of the accounts below and submit your transaction ID.</p>
+    <h1>{% if is_free_plan %}Request {{ plan.name }} &mdash; Free (৳0){% else %}Pay for {{ plan.name }} &mdash; ৳{{ plan.price_bdt }}{% endif %}</h1>
+    <p class="page-subtitle">{% if is_free_plan %}No payment is required. Submit your request for admin verification.{% else %}Send the exact amount to one of the accounts below and submit your transaction ID.{% endif %}</p>
   </div>
   <a class="btn btn-ghost" href="{% url 'saas_client:subscription' %}">Back to Plans</a>
 </div>
 
+{% if is_free_plan %}
+  <div class="card" style="max-width:560px;">
+    <div class="card-header">
+      <div>
+        <h2>Confirm Free Package Request</h2>
+        <p>Your license activates as soon as the platform admin approves this request.</p>
+      </div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <label for="id_free_notes">Additional Note (Optional)</label>
+        <textarea id="id_free_notes" name="notes" rows="2" placeholder="Optional note about your tournament or organization"></textarea>
+      </div>
+      <button class="btn btn-success" type="submit" style="width:100%; margin-top:6px;">Submit Free Package Request</button>
+    </form>
+  </div>
+{% else %}
 <div class="split">
   <div class="card">
     <div class="card-header">
@@ -59,4 +77,5 @@
     </form>
   </div>
 </div>
+{% endif %}
 {% endblock %}

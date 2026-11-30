@@ -37,7 +37,7 @@
       </ul>
     </div>
     <a class="btn btn-primary" href="{% url 'saas_client:checkout' plan.id %}" style="width:100%; margin-top:auto;">
-      Buy Tournament Package
+      {% if plan.price_bdt <= 0 %}Request Free Package{% else %}Buy Tournament Package{% endif %}
     </a>
   </div>
   {% empty %}
