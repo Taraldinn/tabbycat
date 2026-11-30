@@ -7,7 +7,6 @@
     "pipenv": "latest"
   },
   "buildAptPackages": [
-    "...",
     "nginx",
     "curl",
     "libpq-dev",
