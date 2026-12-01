@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" type="text/css" href="{% static 'css/bengaltab-fonts.css' %}">
   <style>
     :root {
       --bg:#f8fafc; --sidebar:#ffffff; --card:#ffffff; --card-alt:#f1f5f9;
@@ -19,7 +20,7 @@
       --green:#059669; --amber:#ea580c; --red:#e11d48;
     }
     * { box-sizing:border-box; }
-    body, h1, h2, h3, h4, h5, h6, .btn, button, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+    body, h1, h2, h3, h4, h5, h6, .btn, button, input, select, textarea { font-family: 'Space Grotesk', 'Shurjo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
     body { margin:0; background:var(--bg); color:var(--text); display:flex; min-height:100vh; line-height:1.5; }
     a { color:var(--accent); text-decoration:none; }
     a:hover { color:var(--accent-dark); text-decoration:underline; }
@@ -122,14 +123,20 @@
       transition:border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
     }
     textarea { min-height:92px; resize:vertical; line-height:1.5; }
-    select {
+    select:not([multiple]) {
       appearance:none; -webkit-appearance:none; -moz-appearance:none;
       padding-right:40px; cursor:pointer;
       background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat:no-repeat; background-position:right 13px center; background-size:16px 16px;
     }
-    select:focus {
+    select:not([multiple]):focus {
       background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23663da0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    }
+    select[multiple] {
+      padding:6px; min-height:140px; background-image:none;
+    }
+    select[multiple] option {
+      padding:8px 10px; border-radius:6px; margin-bottom:2px;
     }
     input::placeholder, textarea::placeholder { color:#94a3b8; }
     input[type=text]:hover:not(:disabled):not(:focus),
@@ -224,10 +231,10 @@
       }
       .brand { border-bottom:none; padding:0; margin:0; }
       .mobile-nav-btn { display:inline-flex; }
-      .sidebar-drawer { display:none; padding-top:12px; margin-top:12px; border-top:1px solid var(--border); }
+      .sidebar-drawer { display:none; padding:14px 0 4px; margin-top:12px; border-top:1px solid var(--border); gap:6px; }
       .sidebar-drawer.open { display:flex; }
-      .nav-section { padding:8px 10px 4px; }
-      .nav-link { padding:9px 12px; font-size:14px; }
+      .nav-section { padding:10px 12px 4px; }
+      .nav-link { padding:10px 12px; font-size:14px; }
       .sidebar-footer { margin-top:12px; padding:12px 10px 4px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
       .sidebar-footer form { margin-top:0 !important; }
       .main { padding:18px 14px 32px; }

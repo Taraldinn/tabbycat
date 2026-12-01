@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" type="text/css" href="{% static 'css/bengaltab-fonts.css' %}">
   <style>
     :root {
       --tc-purple: #663da0;
@@ -21,7 +22,7 @@
       --tc-text: #0f172a;
       --tc-muted: #64748b;
     }
-    body, h1, h2, h3, h4, h5, h6, .btn, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+    body, h1, h2, h3, h4, h5, h6, .btn, input, select, textarea { font-family: 'Space Grotesk', 'Shurjo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
     body { background: var(--tc-bg); color: var(--tc-text); margin: 0; }
     .saas-nav { background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0.75rem 0; }
     .saas-nav .navbar-brand { font-weight: 700; color: var(--tc-text); display: inline-flex; align-items: center; gap: 10px; }
@@ -45,14 +46,17 @@
     }
     .landing-nav-links { display: flex; align-items: center; gap: 12px; margin-left: auto; }
     @media (max-width: 768px) {
+      .saas-nav { padding: 0.75rem 0; }
+      .saas-nav > .container { padding-left: 16px !important; padding-right: 16px !important; }
       .landing-nav-toggle { display: inline-flex; }
       .landing-nav-links {
         display: none; width: 100%; flex-direction: column; align-items: stretch;
-        gap: 8px; padding-top: 12px; margin-top: 10px; border-top: 1px solid #e2e8f0;
+        gap: 10px; padding: 14px 0 6px; margin-top: 12px; border-top: 1px solid #e2e8f0;
       }
       .landing-nav-links.open { display: flex; }
-      .landing-nav-links .nav-link { padding: 6px 4px; }
-      .landing-nav-links .btn { width: 100%; text-align: center; }
+      .landing-nav-links .nav-link { padding: 10px 12px; border-radius: 8px; font-weight: 600; }
+      .landing-nav-links .nav-link:hover { background: #f8fafc; }
+      .landing-nav-links .btn { width: 100%; text-align: center; padding: 10px 16px; border-radius: 8px; }
       .hero-section { padding: 2.5rem 0 2.25rem; }
       .hero-title { font-size: 1.75rem; }
       .hero-sub { font-size: 1rem; }

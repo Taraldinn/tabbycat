@@ -197,8 +197,8 @@ class AdminNoticeForm(forms.Form):
         queryset=Organization.objects.order_by('name'),
         required=False,
         label='Select Organizations',
-        help_text='Used when Target Audience is "Selected Organizations". Hold Ctrl/Cmd to select multiple.',
-        widget=forms.SelectMultiple(attrs={'size': '6'}),
+        help_text='Tap to select one or more organizations when Target Audience is "Selected Organizations".',
+        widget=forms.CheckboxSelectMultiple(),
     )
     subject = forms.CharField(max_length=200, label='Email Subject')
     message = forms.CharField(

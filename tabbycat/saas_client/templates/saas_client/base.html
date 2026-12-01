@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" type="text/css" href="{% static 'css/bengaltab-fonts.css' %}">
   <style>
     :root {
       --bg:#f8fafc; --nav:#ffffff; --card:#ffffff; --card-alt:#f1f5f9;
@@ -19,7 +20,7 @@
       --green:#059669; --amber:#ea580c; --red:#e11d48;
     }
     * { box-sizing:border-box; }
-    body, h1, h2, h3, h4, h5, h6, .btn, button, input, select, textarea { font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
+    body, h1, h2, h3, h4, h5, h6, .btn, button, input, select, textarea { font-family: 'Space Grotesk', 'Shurjo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
     body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5; }
     a { color:var(--accent); text-decoration:none; }
     a:hover { color:var(--accent-dark); text-decoration:underline; }
@@ -204,13 +205,13 @@
       .mobile-nav-btn { display:inline-flex; }
       .nav-links {
         display:none; width:100%; flex-direction:column; align-items:stretch;
-        gap:6px; padding-top:12px; border-top:1px solid var(--border);
+        gap:8px; padding:14px 0 4px; margin-top:10px; border-top:1px solid var(--border);
       }
       .nav-links.open { display:flex; }
-      .nav-links .nav-link { padding:9px 12px; }
+      .nav-links .nav-link { padding:10px 12px; }
       .nav-links form { display:block !important; }
-      .nav-links .btn { width:100%; }
-      .container { padding:0 14px 32px; margin-top:18px; }
+      .nav-links .btn { width:100%; padding:10px 16px; border-radius:8px; }
+      .container { padding:0 16px 32px; margin-top:18px; }
       .split, .split-aside { grid-template-columns:1fr; }
     }
     @media (max-width: 640px) {
