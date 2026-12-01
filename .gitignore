@@ -7,11 +7,15 @@ __pycache__/
 
 # Compilation
 tabbycat/staticfiles/
-tabbycat/static/css/
+tabbycat/static/css/*
+!tabbycat/static/css/.gitkeep
+!tabbycat/static/css/bengaltab-fonts.css
 tabbycat/static/js/
 tabbycat/static/jsi18n/
 tabbycat/static/vue/
-tabbycat/static/fonts/
+tabbycat/static/fonts/*
+!tabbycat/static/fonts/.gitkeep
+!tabbycat/static/fonts/Shurjo.ttf
 
 # Translations
 .tx/
