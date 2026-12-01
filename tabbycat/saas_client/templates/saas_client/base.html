@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Client Portal | Bengal Tab{% endblock %}</title>
-  <link rel="icon" type="image/svg+xml" href="{% static 'bengaltab-icon.svg' %}">
   <link rel="icon" type="image/png" href="{% static 'bengaltab-icon-32x32.png' %}" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -230,7 +229,7 @@
 <body>
   <header class="navbar">
     <a class="brand" href="{% url 'saas_client:dashboard' %}">
-      <img src="{% static 'bengaltab-icon.svg' %}" width="44" height="44" alt="Bengal Tab Logo" style="margin:-7px 0; display:block;">
+      <img src="{% static 'bengaltab-icon.png' %}" width="44" height="44" alt="Bengal Tab Logo" style="margin:-7px 0; display:block;">
       <span>Bengal Tab</span>
     </a>
     <button class="mobile-nav-btn" type="button" id="client-nav-toggle" aria-label="Toggle navigation" aria-expanded="false">

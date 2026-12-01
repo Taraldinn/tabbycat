@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bengal Tab | Multi-Tenant Debate Tabulation Platform</title>
-  <link rel="icon" type="image/svg+xml" href="{% static 'bengaltab-icon.svg' %}">
   <link rel="icon" type="image/png" href="{% static 'bengaltab-icon-32x32.png' %}" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,7 +70,7 @@
   <nav class="navbar navbar-expand-lg navbar-light saas-nav">
     <div class="container">
       <a class="navbar-brand" href="/">
-        <img src="{% static 'bengaltab-icon.svg' %}" width="46" height="46" alt="Bengal Tab Logo" style="margin:-6px 0; display:block;">
+        <img src="{% static 'bengaltab-icon.png' %}" width="46" height="46" alt="Bengal Tab Logo" style="margin:-6px 0; display:block;">
         <span>Bengal Tab</span>
       </a>
       <button class="landing-nav-toggle" type="button" id="landing-nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
@@ -217,6 +216,10 @@
         {% if config.footer_copyright %}
           <div style="font-size: 0.85em; opacity: 0.8; margin-top: 4px;">{{ config.footer_copyright }}</div>
         {% endif %}
+        <div style="font-size: 0.85em; opacity: 0.85; margin-top: 4px;">
+          Powered by the <a href="https://github.com/TabbycatDebate/tabbycat" target="_blank" rel="noopener">Tabbycat</a> open-source debate tabulation project
+          (<a href="https://tabbycat-debate.org/" target="_blank" rel="noopener">tabbycat-debate.org</a>).
+        </div>
       </div>
       <div class="d-flex flex-wrap" style="gap: 16px;">
         <a href="{{ client_base }}/login/">Client Sign In</a>
