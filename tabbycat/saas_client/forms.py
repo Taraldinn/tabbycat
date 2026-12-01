@@ -1,6 +1,9 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import PasswordResetForm
+from django.urls import reverse
 
+from saas.emails import send_client_password_reset_email
 from saas.models import Organization, OrganizationDomain, validate_domain_name, validate_org_slug
 from saas_billing.models import PaymentRequest
 
@@ -100,3 +103,22 @@ class ClientResetTabPasswordForm(forms.Form):
         if pw1 and pw2 and pw1 != pw2:
             raise forms.ValidationError("New password and confirmation do not match.")
         return cleaned
+
+
+class ClientPasswordResetForm(PasswordResetForm):
+    def send_mail(
+        self,
+        subject_template_name,
+        email_template_name,
+        context,
+        from_email,
+        to_email,
+        html_email_template_name=None,
+    ):
+        reset_path = reverse(
+            'saas_client:password_reset_confirm',
+            kwargs={'uidb64': context['uid'], 'token': context['token']},
+        )
+        reset_url = f"{context['protocol']}://{context['domain']}{reset_path}"
+        send_client_password_reset_email(context['user'], reset_url=reset_url)
+

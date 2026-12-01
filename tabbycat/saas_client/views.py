@@ -5,8 +5,15 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.hashers import make_password
+from django.contrib.auth.views import (
+    PasswordResetCompleteView,
+    PasswordResetConfirmView,
+    PasswordResetDoneView,
+    PasswordResetView,
+)
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -36,6 +43,7 @@ from saas_billing.models import (
 
 from .decorators import client_login_required
 from .forms import (
+    ClientPasswordResetForm,
     ClientRegistrationForm,
     ClientResetTabPasswordForm,
     CreateAdditionalOrgForm,
@@ -135,6 +143,25 @@ def client_login(request):
 def client_logout(request):
     logout(request)
     return redirect('saas_client:login')
+
+
+class ClientPasswordResetView(PasswordResetView):
+    template_name = 'saas_client/password_reset_form.html'
+    form_class = ClientPasswordResetForm
+    success_url = reverse_lazy('saas_client:password_reset_done')
+
+
+class ClientPasswordResetDoneView(PasswordResetDoneView):
+    template_name = 'saas_client/password_reset_done.html'
+
+
+class ClientPasswordResetConfirmView(PasswordResetConfirmView):
+    template_name = 'saas_client/password_reset_confirm.html'
+    success_url = reverse_lazy('saas_client:password_reset_complete')
+
+
+class ClientPasswordResetCompleteView(PasswordResetCompleteView):
+    template_name = 'saas_client/password_reset_complete.html'
 
 
 def client_register(request):

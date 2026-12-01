@@ -14,7 +14,10 @@
       <input id="id_username" type="text" name="username" placeholder="Enter your username" required autofocus>
     </div>
     <div class="form-row">
-      <label for="id_password">Password</label>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <label for="id_password" style="margin:0;">Password</label>
+        <a href="{% url 'saas_client:password_reset' %}" style="font-size:12.5px; font-weight:600;">Forgot password?</a>
+      </div>
       <input id="id_password" type="password" name="password" placeholder="Enter your password" required>
     </div>
     <button class="btn btn-primary" type="submit" style="width:100%; min-height:44px; margin-top:4px;">Sign In</button>

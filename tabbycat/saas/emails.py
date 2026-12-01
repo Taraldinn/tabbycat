@@ -355,3 +355,27 @@ def send_admin_bulk_notice_email(organizations, subject: str, message: str, requ
     for recipient in recipients:
         sent_count += _send_saas_email(clean_subject, [recipient], 'admin_notice.html', context)
     return sent_count
+
+
+def send_client_password_reset_email(user, reset_url: str, request=None) -> int:
+    """Send a password reset link to a client portal user."""
+    email = (getattr(user, 'email', '') or '').strip()
+    if not email:
+        return 0
+
+    config = get_global_smtp_config()
+    brand = _get_brand_context(config)
+    urls = _get_urls(request=request, org=None)
+    username = user.get_username() if hasattr(user, 'get_username') else getattr(user, 'username', '')
+
+    subject = f"Reset your {brand['brand_name']} Client Portal password"
+    context = {
+        **brand,
+        **urls,
+        'user': user,
+        'username': username,
+        'reset_url': reset_url,
+        'subject': subject,
+    }
+    return _send_saas_email(subject, [email], 'client_password_reset.html', context)
+

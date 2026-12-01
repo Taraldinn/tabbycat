@@ -1458,4 +1458,112 @@ class SaaSTransactionalEmailsTestCase(SaaSBaseTransactionTestCase):
             ).exists()
         )
 
+    def test_client_password_reset_email(self):
+        from django.core import mail
+        from saas.emails import send_client_password_reset_email
+
+        mail.outbox.clear()
+        reset_url = 'https://client.example.com/reset/MQ/abc-token/'
+        sent = send_client_password_reset_email(self.owner, reset_url=reset_url)
+        self.assertEqual(sent, 1)
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertEqual(msg.to, ['owner@example.com'])
+        self.assertIn('Reset your', msg.subject)
+        self.assertIn(self.owner.username, msg.body)
+        self.assertIn(reset_url, msg.body)
+
+    def test_client_portal_password_reset_flow(self):
+        import re
+        from django.core import mail
+
+        # Login page exposes Forgot password? link
+        login_resp = self.client.get('/login/', HTTP_HOST='client.example.com')
+        self.assertEqual(login_resp.status_code, 200)
+        self.assertContains(login_resp, '/password-reset/')
+
+        # Unknown email redirects to done without sending mail
+        mail.outbox.clear()
+        resp = self.client.post(
+            '/password-reset/',
+            {'email': 'nobody@example.com'},
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp['Location'], '/password-reset/done/')
+        done_resp = self.client.get(resp['Location'], HTTP_HOST='client.example.com')
+        self.assertEqual(done_resp.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Inactive user does not receive reset mail
+        inactive = User.objects.create_user(
+            username='inactive_owner',
+            email='inactive@example.com',
+            password='oldpassword123',
+            is_active=False,
+        )
+        resp = self.client.post(
+            '/password-reset/',
+            {'email': inactive.email},
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp['Location'], '/password-reset/done/')
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Valid active user receives reset link for client host
+        resp = self.client.post(
+            '/password-reset/',
+            {'email': self.owner.email},
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp['Location'], '/password-reset/done/')
+        self.assertEqual(len(mail.outbox), 1)
+        body = mail.outbox[0].body
+        match = re.search(r'https?://client\.example\.com(/reset/[^\s"\'<>]+)', body)
+        self.assertIsNotNone(match, f"Expected reset path in email body:\n{body}")
+        reset_path = match.group(1)
+
+        # Follow reset link (Django redirects to set-password URL) and set new password
+        confirm_get = self.client.get(reset_path, HTTP_HOST='client.example.com', follow=True)
+        self.assertEqual(confirm_get.status_code, 200)
+        self.assertContains(confirm_get, 'new_password1')
+
+        confirm_url = confirm_get.request['PATH_INFO']
+        confirm_post = self.client.post(
+            confirm_url,
+            {
+                'new_password1': 'NewSecurePass!2026',
+                'new_password2': 'NewSecurePass!2026',
+            },
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(confirm_post.status_code, 302)
+        self.assertEqual(confirm_post['Location'], '/reset/done/')
+        complete_resp = self.client.get(confirm_post['Location'], HTTP_HOST='client.example.com')
+        self.assertEqual(complete_resp.status_code, 200)
+
+        # Old password fails, new password succeeds
+        self.assertFalse(self.client.login(username=self.owner.username, password='ownerpass123'))
+        login_post = self.client.post(
+            '/login/',
+            {'username': self.owner.username, 'password': 'NewSecurePass!2026'},
+            HTTP_HOST='client.example.com',
+        )
+        self.assertEqual(login_post.status_code, 302)
+        self.client.logout()
+
+        # Token cannot be reused after password change
+        reuse_get = self.client.get(reset_path, HTTP_HOST='client.example.com', follow=True)
+        self.assertEqual(reuse_get.status_code, 200)
+        self.assertNotContains(reuse_get, 'new_password1')
+
+        # Malformed token renders invalid-link state cleanly
+        invalid_get = self.client.get('/reset/invalid/invalid/', HTTP_HOST='client.example.com')
+        self.assertEqual(invalid_get.status_code, 200)
+        self.assertNotContains(invalid_get, 'new_password1')
+
+
+
 
