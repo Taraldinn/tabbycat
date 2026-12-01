@@ -12,78 +12,673 @@
   <link rel="stylesheet" type="text/css" href="{% static 'css/bengaltab-fonts.css' %}">
   <style>
     :root {
-      --tc-purple: #663da0;
-      --tc-purple-dark: #522f82;
-      --tc-green: #00bf8a;
-      --tc-bg: #f8fafc;
-      --tc-card: #ffffff;
-      --tc-border: #e2e8f0;
-      --tc-text: #0f172a;
-      --tc-muted: #64748b;
+      --bt-purple: #663da0;
+      --bt-purple-dark: #522f82;
+      --bt-purple-soft: rgba(102, 61, 160, 0.09);
+      --bt-green: #059669;
+      --bt-bg: #f8fafc;
+      --bt-card: #ffffff;
+      --bt-border: #e2e8f0;
+      --bt-border-strong: #cbd5e1;
+      --bt-text: #0f172a;
+      --bt-text-secondary: #334155;
+      --bt-muted: #64748b;
     }
-    body, h1, h2, h3, h4, h5, h6, .btn, input, select, textarea { font-family: 'Space Grotesk', 'Shurjo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important; }
-    body { background: var(--tc-bg); color: var(--tc-text); margin: 0; }
-    .saas-nav { background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 0.75rem 0; }
-    .saas-nav .navbar-brand { font-weight: 700; color: var(--tc-text); display: inline-flex; align-items: center; gap: 10px; }
-    .hero-section { background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 4.5rem 0 4rem; }
-    .hero-badge { display: inline-block; background: rgba(102, 61, 160, 0.1); color: var(--tc-purple); font-weight: 600; font-size: 0.85rem; padding: 0.35rem 0.85rem; border-radius: 999px; margin-bottom: 1rem; }
-    .hero-title { font-size: 2.5rem; font-weight: 700; line-height: 1.2; color: var(--tc-text); margin-bottom: 1rem; }
-    .hero-sub { font-size: 1.1rem; color: var(--tc-muted); max-width: 660px; margin-bottom: 1.75rem; line-height: 1.6; }
-    .btn-tc { background: var(--tc-purple); border-color: var(--tc-purple); color: #ffffff; font-weight: 600; }
-    .btn-tc:hover { background: var(--tc-purple-dark); border-color: var(--tc-purple-dark); color: #ffffff; }
-    .btn-tc-outline { background: #ffffff; border: 1px solid var(--tc-border); color: var(--tc-text); font-weight: 600; }
-    .btn-tc-outline:hover { border-color: var(--tc-purple); color: var(--tc-purple); }
-    .section-pad { padding: 3.5rem 0; }
-    .feature-card, .plan-card { background: var(--tc-card); border: 1px solid var(--tc-border); border-radius: 0.35rem; padding: 1.5rem; height: 100%; }
-    .feature-card h5, .plan-card h4 { font-weight: 700; margin-bottom: 0.5rem; }
-    .plan-price { font-size: 2rem; font-weight: 700; color: var(--tc-purple); margin: 0.75rem 0; }
-    .domain-pill { display: inline-block; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.25rem 0.6rem; font-family: monospace; font-size: 0.88rem; color: var(--tc-purple); }
-    .saas-footer { background: #ffffff; border-top: 1px solid #e9ecef; padding: 2rem 0; color: var(--tc-muted); font-size: 0.9rem; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body, h1, h2, h3, h4, h5, h6, .btn, input, select, textarea {
+      font-family: 'Space Grotesk', 'Shurjo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+    }
+    body {
+      background: var(--bt-bg);
+      color: var(--bt-text);
+      margin: 0;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--bt-purple); text-decoration: none; }
+    a:hover { color: var(--bt-purple-dark); }
+
+    /* Navbar */
+    .saas-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--bt-border);
+      padding: 0.75rem 0;
+    }
+    .saas-nav-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .navbar-brand {
+      font-weight: 700;
+      font-size: 1.125rem;
+      color: var(--bt-text) !important;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none !important;
+    }
+    .landing-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    .landing-nav-link {
+      color: var(--bt-text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .landing-nav-link:hover {
+      background: #f1f5f9;
+      color: var(--bt-text);
+      text-decoration: none;
+    }
     .landing-nav-toggle {
-      display: none; align-items: center; justify-content: center; width: 38px; height: 38px;
-      border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--bt-border-strong);
+      background: #ffffff;
+      color: var(--bt-text);
+      cursor: pointer;
     }
-    .landing-nav-links { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+
+    /* Buttons */
+    .bt-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none !important;
+      transition: all 0.15s ease;
+      line-height: 1.25;
+    }
+    .bt-btn-sm { padding: 8px 14px; font-size: 13.5px; border-radius: 8px; }
+    .bt-btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 10px; }
+    .bt-btn-primary {
+      background: var(--bt-purple);
+      border-color: var(--bt-purple);
+      color: #ffffff !important;
+      box-shadow: 0 2px 8px rgba(102, 61, 160, 0.24);
+    }
+    .bt-btn-primary:hover {
+      background: var(--bt-purple-dark);
+      border-color: var(--bt-purple-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 61, 160, 0.3);
+    }
+    .bt-btn-outline {
+      background: #ffffff;
+      border-color: var(--bt-border-strong);
+      color: var(--bt-text) !important;
+    }
+    .bt-btn-outline:hover {
+      border-color: var(--bt-purple);
+      color: var(--bt-purple) !important;
+      background: var(--bt-purple-soft);
+    }
+    .bt-btn-ghost {
+      background: transparent;
+      color: var(--bt-text-secondary) !important;
+    }
+    .bt-btn-ghost:hover { color: var(--bt-purple) !important; background: var(--bt-purple-soft); }
+
+    /* Layout Containers */
+    .bt-container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero */
+    .hero-section {
+      position: relative;
+      background: radial-gradient(circle at 80% 10%, rgba(102, 61, 160, 0.09) 0%, rgba(255, 255, 255, 0) 52%), #ffffff;
+      border-bottom: 1px solid var(--bt-border);
+      padding: 5rem 0 4.5rem;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      gap: 40px;
+      align-items: center;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bt-purple-soft);
+      color: var(--bt-purple);
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 0.02em;
+      padding: 6px 13px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .hero-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--bt-green);
+      display: inline-block;
+    }
+    .hero-title {
+      font-size: 2.75rem;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--bt-text);
+      margin: 0 0 18px;
+    }
+    .hero-sub {
+      font-size: 1.08rem;
+      color: var(--bt-muted);
+      max-width: 600px;
+      margin: 0 0 28px;
+      line-height: 1.65;
+    }
+    .domain-pill {
+      display: inline-block;
+      background: #f1f5f9;
+      border: 1px solid var(--bt-border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      color: var(--bt-purple);
+      font-weight: 600;
+    }
+    .hero-cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Portal Preview Card */
+    .portal-card {
+      background: #ffffff;
+      border: 1px solid var(--bt-border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .portal-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .portal-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--bt-muted);
+    }
+    .portal-live {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #047857;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .portal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13.5px;
+    }
+    .portal-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .portal-row span { color: var(--bt-muted); }
+    .portal-row strong, .portal-row code { color: var(--bt-text); font-weight: 600; }
+    .portal-row code {
+      background: #f8fafc;
+      border: 1px solid var(--bt-border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--bt-purple);
+    }
+
+    /* Sections */
+    .section-pad { padding: 4.25rem 0; }
+    .section-head { margin-bottom: 2.25rem; max-width: 660px; }
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--bt-purple);
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+      color: var(--bt-text);
+    }
+    .section-sub { margin: 0; color: var(--bt-muted); font-size: 1rem; }
+
+    /* Steps Strip */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+    .step-card {
+      background: #ffffff;
+      border: 1px solid var(--bt-border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--bt-purple-soft);
+      color: var(--bt-purple);
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .step-card h3 { font-size: 16px; font-weight: 700; margin: 0 0 6px; }
+    .step-card p { font-size: 14px; color: var(--bt-muted); margin: 0; }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--bt-card);
+      border: 1px solid var(--bt-border);
+      border-radius: 14px;
+      padding: 26px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(102, 61, 160, 0.3);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    }
+    .feature-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--bt-purple-soft);
+      color: var(--bt-purple);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .feature-card h3 { font-size: 17px; font-weight: 700; margin: 0 0 8px; color: var(--bt-text); }
+    .feature-card p { font-size: 14.5px; color: var(--bt-muted); margin: 0; line-height: 1.6; }
+
+    /* Pricing */
+    .pricing-section {
+      background: #ffffff;
+      border-top: 1px solid var(--bt-border);
+      border-bottom: 1px solid var(--bt-border);
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+    }
+    .plan-card {
+      background: #ffffff;
+      border: 1px solid var(--bt-border);
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .plan-card:hover {
+      border-color: rgba(102, 61, 160, 0.4);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+    }
+    .plan-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bt-purple-soft);
+      color: var(--bt-purple);
+      margin-bottom: 12px;
+    }
+    .plan-card h3 { font-size: 20px; font-weight: 700; margin: 0 0 6px; color: var(--bt-text); }
+    .plan-tagline { font-size: 14px; color: var(--bt-muted); margin: 0 0 16px; min-height: 40px; }
+    .plan-price {
+      font-size: 2.25rem;
+      font-weight: 700;
+      color: var(--bt-purple);
+      line-height: 1.1;
+      margin: 0 0 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .plan-price span {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--bt-muted);
+    }
+    .plan-features {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      display: grid;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--bt-text-secondary);
+    }
+    .plan-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+    .plan-check {
+      color: var(--bt-green);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Footer */
+    .saas-footer {
+      background: #f8fafc;
+      padding: 2.5rem 0;
+      color: var(--bt-muted);
+      font-size: 13.5px;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links a { color: var(--bt-text-secondary); font-weight: 500; }
+    .footer-links a:hover { color: var(--bt-purple); }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 28px; }
+      .steps-grid, .features-grid { grid-template-columns: 1fr; }
+    }
     @media (max-width: 768px) {
-      .saas-nav { padding: 0.75rem 0; }
-      .saas-nav > .container { padding-left: 16px !important; padding-right: 16px !important; }
+      .saas-nav-inner { padding: 0 16px; }
+      .bt-container { padding: 0 16px; }
       .landing-nav-toggle { display: inline-flex; }
       .landing-nav-links {
-        display: none; width: 100%; flex-direction: column; align-items: stretch;
-        gap: 10px; padding: 14px 0 6px; margin-top: 12px; border-top: 1px solid #e2e8f0;
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 14px 0 6px;
+        margin-top: 8px;
+        border-top: 1px solid var(--bt-border);
       }
       .landing-nav-links.open { display: flex; }
-      .landing-nav-links .nav-link { padding: 10px 12px; border-radius: 8px; font-weight: 600; }
-      .landing-nav-links .nav-link:hover { background: #f8fafc; }
-      .landing-nav-links .btn { width: 100%; text-align: center; padding: 10px 16px; border-radius: 8px; }
-      .hero-section { padding: 2.5rem 0 2.25rem; }
-      .hero-title { font-size: 1.75rem; }
-      .hero-sub { font-size: 1rem; }
-      .section-pad { padding: 2.25rem 0; }
+      .landing-nav-link { padding: 10px 12px; }
+      .landing-nav-links .bt-btn { width: 100%; }
+      .hero-section { padding: 2.75rem 0 2.5rem; }
+      .hero-title { font-size: 1.95rem; }
+      .section-pad { padding: 2.75rem 0; }
+      .section-title { font-size: 1.5rem; }
     }
     @media (max-width: 576px) {
-      .hero-cta-group .btn { width: 100%; text-align: center; }
+      .hero-cta-group .bt-btn { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-light saas-nav">
-    <div class="container">
+  <nav class="saas-nav">
+    <div class="saas-nav-inner">
       <a class="navbar-brand" href="/">
-        <img src="{% static 'bengaltab-icon.png' %}" width="46" height="46" alt="Bengal Tab Logo" style="margin:-6px 0; display:block;">
+        <img src="{% static 'bengaltab-icon.png' %}" width="44" height="44" alt="Bengal Tab Logo" style="margin:-6px 0; display:block;">
         <span>Bengal Tab</span>
       </a>
       <button class="landing-nav-toggle" type="button" id="landing-nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
       <div class="landing-nav-links" id="landing-nav-drawer">
-        <a class="nav-link text-dark font-weight-medium" href="#features">Features</a>
-        <a class="nav-link text-dark font-weight-medium" href="#pricing">Pricing</a>
-        <a class="btn btn-sm btn-tc-outline" href="{{ client_base }}/login/">Client Sign In</a>
-        <a class="btn btn-sm btn-tc" href="{{ client_base }}/register/">Create Organization</a>
+        <a class="landing-nav-link" href="#how-it-works">How It Works</a>
+        <a class="landing-nav-link" href="#features">Features</a>
+        <a class="landing-nav-link" href="#pricing">Pricing</a>
+        <a class="bt-btn bt-btn-sm bt-btn-outline" href="{{ client_base }}/login/">Client Sign In</a>
+        <a class="bt-btn bt-btn-sm bt-btn-primary" href="{{ client_base }}/register/">Create Organization</a>
       </div>
     </div>
   </nav>
+
+  <section class="hero-section">
+    <div class="bt-container">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-badge">
+            <span class="hero-dot"></span>
+            Managed Tabbycat Cloud Hosting
+          </div>
+          <h1 class="hero-title">Run Parliamentary Debate Tournaments with Zero Server Setup</h1>
+          <p class="hero-sub">
+            Launch a dedicated, database-isolated Tabbycat workspace at
+            <span class="domain-pill">{your-org}.{{ tenant_base }}</span> or your own custom domain.
+            Every society gets full data, cache, and real-time draw isolation out of the box.
+          </p>
+          <div class="hero-cta-group">
+            <a href="{{ client_base }}/register/" class="bt-btn bt-btn-lg bt-btn-primary">Register Organization</a>
+            <a href="{{ client_base }}/login/" class="bt-btn bt-btn-lg bt-btn-outline">Client Portal</a>
+            <a href="#pricing" class="bt-btn bt-btn-lg bt-btn-ghost">View Plans &rarr;</a>
+          </div>
+        </div>
+
+        <div class="portal-card">
+          <div class="portal-card-head">
+            <span class="portal-card-title">Platform Architecture</span>
+            <span class="portal-live">Isolated Multi-Tenant</span>
+          </div>
+          <div class="portal-row">
+            <span>Tab Workspace</span>
+            <code>{org}.{{ tenant_base }}</code>
+          </div>
+          <div class="portal-row">
+            <span>Client Portal</span>
+            <a href="{{ client_base }}/"><code>client.{{ tenant_base }}</code></a>
+          </div>
+          <div class="portal-row">
+            <span>DB Isolation</span>
+            <strong>Dedicated PostgreSQL Schema</strong>
+          </div>
+          <div class="portal-row">
+            <span>Real-time Engine</span>
+            <strong>Isolated Redis &amp; WebSockets</strong>
+          </div>
+          <div class="portal-row">
+            <span>Local Payments</span>
+            <strong>bKash &middot; Nagad &middot; Rocket &middot; Bank</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section-pad" style="padding-bottom: 0;">
+    <div class="bt-container">
+      <div class="section-head">
+        <div class="section-eyebrow">Quick Onboarding</div>
+        <h2 class="section-title">From signup to Round 1 in minutes</h2>
+        <p class="section-sub">No VPS, no Docker setup, no manual migrations — just register and run your tournament.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Create Your Organization</h3>
+          <p>Pick your society's subdomain at <code>{org}.{{ tenant_base }}</code> and create your owner account.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Choose a Tournament Package</h3>
+          <p>Activate a tournament credit via bKash, Nagad, Rocket, or Bank transfer in the Client Portal.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Run Your Tournament</h3>
+          <p>Import participants, generate draws, collect e-ballots, and publish live standings seamlessly.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="section-pad">
+    <div class="bt-container">
+      <div class="section-head">
+        <div class="section-eyebrow">Built for Debate Societies</div>
+        <h2 class="section-title">Why Host on Bengal Tab</h2>
+        <p class="section-sub">Powered by upstream Tabbycat with enterprise-grade tenant isolation and local billing.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <h3>Authentic Core Experience</h3>
+          <p>Your tab directors, adjudicators, and speakers get the exact standard Tabbycat interface, ballot entry, draw engine, and public standings.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Strict Schema &amp; DB Isolation</h3>
+          <p>Every debate society gets its own isolated PostgreSQL schema, isolated user accounts, isolated Redis cache keys, and isolated WebSocket channels.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <h3>Custom Domains &amp; Local Billing</h3>
+          <p>Pay via bKash, Nagad, Rocket, or Bank transfer in the Client Portal and connect your society's custom domain with one CNAME record.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="section-pad pricing-section">
+    <div class="bt-container">
+      <div class="section-head">
+        <div class="section-eyebrow">Transparent Pricing</div>
+        <h2 class="section-title">Tournament Packages (Pay-Per-Tournament)</h2>
+        <p class="section-sub">Pay only for the tournaments you host. Each license includes 3 months active lifecycle and 1-month name-change protection.</p>
+      </div>
+      <div class="pricing-grid">
+        {% for plan in individual_plans %}
+        <div class="plan-card">
+          <span class="plan-badge">Per-Tournament License</span>
+          <h3>{{ plan.name }}</h3>
+          <p class="plan-tagline">{{ plan.tagline }}</p>
+          <div class="plan-price">
+            {% if plan.price_bdt == 0 %}Free Trial{% else %}৳{{ plan.price_bdt }}{% endif %}
+            <span>/ {{ plan.tournaments_granted }} tournament license</span>
+          </div>
+          <ul class="plan-features">
+            <li><span class="plan-check">&#10003;</span><span>Teams / Tournament: <strong>{% if plan.max_teams_per_tournament == 0 %}Unlimited{% else %}{{ plan.max_teams_per_tournament }}{% endif %}</strong></span></li>
+            <li><span class="plan-check">&#10003;</span><span>Custom Domains: <strong>{{ plan.max_custom_domains }}</strong></span></li>
+            <li><span class="plan-check">&#10003;</span><span>Name locked after <strong>{{ plan.name_lock_days }} days</strong> &middot; Auto-deactivates after <strong>{{ plan.auto_deactivate_days }} days</strong></span></li>
+          </ul>
+          <a href="{{ client_base }}/register/" class="bt-btn bt-btn-primary" style="width:100%; margin-top:auto;">Get Started</a>
+        </div>
+        {% empty %}
+        <div class="feature-card">
+          <p class="mb-0" style="color:var(--bt-muted);">Tournament packages are being configured. <a href="{{ client_base }}/register/">Register your organization</a> to get started.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <footer class="saas-footer">
+    <div class="bt-container footer-inner">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; color:var(--bt-text);">
+          <img src="{% static 'bengaltab-icon.png' %}" width="24" height="24" alt="Bengal Tab Logo">
+          <strong>{{ config.footer_brand_name|default:"Bengal Tab" }}</strong>
+          {% if config.footer_tagline %}<span style="color:var(--bt-muted);">&middot; {{ config.footer_tagline }}</span>{% endif %}
+        </div>
+        {% if config.footer_org_name %}
+          <div>
+            {% if config.footer_org_url %}
+              <a href="{{ config.footer_org_url }}" target="_blank" rel="noopener">{{ config.footer_org_name }}</a>
+            {% else %}
+              {{ config.footer_org_name }}
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if config.footer_copyright %}
+          <div style="font-size: 12.5px; margin-top: 4px;">{{ config.footer_copyright }}</div>
+        {% endif %}
+        <div style="font-size: 12.5px; margin-top: 6px;">
+          Powered by the <a href="https://github.com/TabbycatDebate/tabbycat" target="_blank" rel="noopener">Tabbycat</a> open-source debate tabulation project
+          (<a href="https://tabbycat-debate.org/" target="_blank" rel="noopener">tabbycat-debate.org</a>).
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="{{ client_base }}/login/">Client Sign In</a>
+        <a href="{{ client_base }}/register/">Register Organization</a>
+        {% if config.footer_docs_url %}<a href="{{ config.footer_docs_url }}" target="_blank" rel="noopener">Docs</a>{% endif %}
+        {% if config.footer_support_url %}<a href="{{ config.footer_support_url }}" target="_blank" rel="noopener">Support</a>{% endif %}
+        {% if config.footer_support_email %}<a href="mailto:{{ config.footer_support_email }}">{{ config.footer_support_email }}</a>{% endif %}
+        {% if config.footer_github_url %}<a href="{{ config.footer_github_url }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
+        {% if config.footer_facebook_url %}<a href="{{ config.footer_facebook_url }}" target="_blank" rel="noopener">Facebook</a>{% endif %}
+      </div>
+    </div>
+  </footer>
+
   <script>
     (function () {
       var btn = document.getElementById('landing-nav-toggle');
@@ -95,142 +690,5 @@
       });
     })();
   </script>
-
-  <section class="hero-section">
-    <div class="container">
-      <div class="row align-items-center">
-        <div class="col-lg-8">
-          <div class="hero-badge">Managed Tabbycat Cloud Hosting</div>
-          <h1 class="hero-title">Run Parliamentary Debate Tournaments with Zero Server Setup</h1>
-          <p class="hero-sub">
-            Get a dedicated, database-isolated Tabbycat workspace at
-            <span class="domain-pill">{your-org}.{{ tenant_base }}</span> or your own custom domain.
-            Every organization runs the authentic Tabbycat experience with full data, cache, and real-time draw isolation.
-          </p>
-          <div class="d-flex flex-wrap hero-cta-group" style="gap: 12px;">
-            <a href="{{ client_base }}/register/" class="btn btn-tc btn-lg px-4">Register Organization</a>
-            <a href="{{ client_base }}/login/" class="btn btn-tc-outline btn-lg px-4">Client Portal</a>
-            <a href="#pricing" class="btn btn-link text-secondary font-weight-bold">View Plans &rarr;</a>
-          </div>
-        </div>
-        <div class="col-lg-4 mt-4 mt-lg-0">
-          <div class="feature-card">
-            <div class="text-uppercase text-muted small font-weight-bold mb-2">Platform Portals</div>
-            <ul class="list-unstyled mb-0" style="line-height: 2;">
-              <li><strong>Tab Workspace:</strong> <code>{org}.{{ tenant_base }}</code></li>
-              <li><strong>Client Portal:</strong> <a href="{{ client_base }}/"><code>client.{{ tenant_base }}</code></a></li>
-              <li><strong>DB Isolation:</strong> Dedicated PostgreSQL Schema</li>
-              <li><strong>Payments:</strong> bKash · Nagad · Rocket · Bank</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="features" class="section-pad">
-    <div class="container">
-      <div class="mb-4">
-        <h2 class="font-weight-bold">Why Host on Tabbycat Cloud</h2>
-        <p class="text-muted">Built directly on upstream Tabbycat with strict multi-tenant database isolation.</p>
-      </div>
-      <div class="row">
-        <div class="col-md-4 mb-4">
-          <div class="feature-card">
-            <h5>Authentic Core Experience</h5>
-            <p class="text-muted mb-0">
-              Your tab directors, adjudicators, and speakers see the exact standard Tabbycat interface, ballot entry, draw engine, and public standings.
-            </p>
-          </div>
-        </div>
-        <div class="col-md-4 mb-4">
-          <div class="feature-card">
-            <h5>Strict Schema &amp; DB Isolation</h5>
-            <p class="text-muted mb-0">
-              Every debate society gets its own isolated PostgreSQL schema, isolated user accounts, isolated Redis cache keys, and isolated WebSocket channels.
-            </p>
-          </div>
-        </div>
-        <div class="col-md-4 mb-4">
-          <div class="feature-card">
-            <h5>Custom Domains &amp; Local Billing</h5>
-            <p class="text-muted mb-0">
-              Manage subscriptions via bKash, Nagad, Rocket, or Bank transfer in the Client Portal and connect your society's custom domain with ease.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="pricing" class="section-pad" style="background:#ffffff; border-top:1px solid #e9ecef;">
-    <div class="container">
-      <div class="mb-4">
-        <h2 class="font-weight-bold">Tournament Packages (Pay-Per-Tournament)</h2>
-        <p class="text-muted">Pay only for the tournaments you host. Each license includes 3 months active lifecycle and 1-month name-change protection.</p>
-      </div>
-      <div class="row">
-        {% for plan in individual_plans %}
-        <div class="col-md-6 mb-4">
-          <div class="plan-card d-flex flex-column">
-            <h4>{{ plan.name }}</h4>
-            <p class="text-muted small">{{ plan.tagline }}</p>
-            <div class="plan-price">
-              {% if plan.price_bdt == 0 %}Free Trial{% else %}৳{{ plan.price_bdt }}{% endif %}
-              <small class="text-muted font-weight-normal" style="font-size: 0.9rem;">/ {{ plan.tournaments_granted }} tournament license</small>
-            </div>
-            <ul class="list-unstyled text-muted mb-4" style="line-height: 1.9;">
-              <li>&bull; Teams / Tournament: <strong>{% if plan.max_teams_per_tournament == 0 %}Unlimited{% else %}{{ plan.max_teams_per_tournament }}{% endif %}</strong></li>
-              <li>&bull; Custom Domains: <strong>{{ plan.max_custom_domains }}</strong></li>
-              <li>&bull; Anti-Reuse Guard: <strong>Name locked after {{ plan.name_lock_days }} days · Deactivates after {{ plan.auto_deactivate_days }} days</strong></li>
-            </ul>
-            <a href="{{ client_base }}/register/" class="btn btn-tc mt-auto">Get Started</a>
-          </div>
-        </div>
-        {% empty %}
-        <div class="col-12">
-          <div class="feature-card">
-            <p class="mb-0 text-muted">Tournament packages are being configured. <a href="{{ client_base }}/register/">Register your organization</a> to get started.</p>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-    </div>
-  </section>
-
-  <footer class="saas-footer">
-    <div class="container d-flex flex-wrap justify-content-between align-items-center" style="gap: 12px;">
-      <div>
-        <strong>{{ config.footer_brand_name|default:"Tabbycat SaaS" }}</strong>
-        {% if config.footer_tagline %} &middot; {{ config.footer_tagline }}{% endif %}
-        {% if config.footer_org_name %}
-          &middot;
-          {% if config.footer_org_url %}
-            <a href="{{ config.footer_org_url }}" target="_blank" rel="noopener">{{ config.footer_org_name }}</a>
-          {% else %}
-            {{ config.footer_org_name }}
-          {% endif %}
-        {% endif %}
-        {% if config.footer_copyright %}
-          <div style="font-size: 0.85em; opacity: 0.8; margin-top: 4px;">{{ config.footer_copyright }}</div>
-        {% endif %}
-        <div style="font-size: 0.85em; opacity: 0.85; margin-top: 4px;">
-          Powered by the <a href="https://github.com/TabbycatDebate/tabbycat" target="_blank" rel="noopener">Tabbycat</a> open-source debate tabulation project
-          (<a href="https://tabbycat-debate.org/" target="_blank" rel="noopener">tabbycat-debate.org</a>).
-        </div>
-      </div>
-      <div class="d-flex flex-wrap" style="gap: 16px;">
-        <a href="{{ client_base }}/login/">Client Sign In</a>
-        <a href="{{ client_base }}/register/">Register Organization</a>
-        {% if config.footer_docs_url %}<a href="{{ config.footer_docs_url }}" target="_blank" rel="noopener">Docs</a>{% endif %}
-        {% if config.footer_support_url %}<a href="{{ config.footer_support_url }}" target="_blank" rel="noopener">Support</a>{% endif %}
-        {% if config.footer_support_email %}<a href="mailto:{{ config.footer_support_email }}">{{ config.footer_support_email }}</a>{% endif %}
-        {% if config.footer_github_url %}<a href="{{ config.footer_github_url }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
-        {% if config.footer_facebook_url %}<a href="{{ config.footer_facebook_url }}" target="_blank" rel="noopener">Facebook</a>{% endif %}
-      </div>
-    </div>
-  </footer>
 </body>
 </html>
