@@ -1,13 +1,16 @@
 {% extends "saas/emails/base.html" %}
 {% block content %}
-<h1 style="margin:0 0 12px; font-size:20px; color:#111827;">Welcome to {{ brand_name }}!</h1>
-<p style="margin:0 0 14px;">
-  Thank you for registering <strong>{{ org.name }}</strong> (<code>{{ org.slug }}</code>).
+<div style="margin:0 0 12px;">
+  <span style="display:inline-block; background-color:#fff7ed; color:#c2410c; border:1px solid #fed7aa; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Awaiting Approval</span>
+</div>
+<h1 style="margin:0 0 10px; font-size:21px; font-weight:700; color:#0f172a;">Welcome to {{ brand_name }}!</h1>
+<p style="margin:0 0 14px; color:#475569;">
+  Thank you for registering <strong style="color:#0f172a;">{{ org.name }}</strong> (<code>{{ org.slug }}</code>).
 </p>
-<p style="margin:0 0 14px;">
-  Your registration has been received and is currently <strong>awaiting admin approval</strong>. We will send you another email with your workspace URL as soon as your organization is approved and provisioned.
+<p style="margin:0 0 22px; color:#475569;">
+  Your registration has been received and is currently <strong style="color:#0f172a;">awaiting admin approval</strong>. We will send you another email with your workspace URL as soon as your organization is approved and provisioned.
 </p>
-<p style="margin:18px 0 0;">
-  <a href="{{ client_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">View Client Portal</a>
+<p style="margin:0;">
+  <a href="{{ client_url }}" style="display:inline-block; background-color:#663da0; color:#ffffff; text-decoration:none; padding:12px 22px; border-radius:8px; font-weight:600; font-size:14px;">View Client Portal</a>
 </p>
 {% endblock %}

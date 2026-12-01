@@ -1,10 +1,13 @@
 {% extends "saas/emails/base.html" %}
 {% block content %}
-<h1 style="margin:0 0 12px; font-size:20px; color:#0f172a;">{{ notice_subject }}</h1>
-<div style="margin:0 0 18px; color:#334155; font-size:15px; line-height:1.6;">
+<div style="margin:0 0 12px;">
+  <span style="display:inline-block; background-color:rgba(102,61,160,0.10); color:#663da0; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Platform Notice</span>
+</div>
+<h1 style="margin:0 0 12px; font-size:21px; font-weight:700; color:#0f172a;">{{ notice_subject }}</h1>
+<div style="margin:0 0 22px; color:#334155; font-size:15px; line-height:1.65;">
   {{ notice_message|linebreaksbr }}
 </div>
-<p style="margin:18px 0 0;">
-  <a href="{{ client_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">Open Client Portal</a>
+<p style="margin:0;">
+  <a href="{{ client_url }}" style="display:inline-block; background-color:#663da0; color:#ffffff; text-decoration:none; padding:12px 22px; border-radius:8px; font-weight:600; font-size:14px;">Open Client Portal</a>
 </p>
 {% endblock %}

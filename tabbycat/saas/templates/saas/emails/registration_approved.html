@@ -1,19 +1,33 @@
 {% extends "saas/emails/base.html" %}
 {% block content %}
-<h1 style="margin:0 0 12px; font-size:20px; color:#111827;">Your workspace is approved!</h1>
-<p style="margin:0 0 14px;">
-  Great news — your organization <strong>{{ org.name }}</strong> has been approved and provisioned on {{ brand_name }}.
+<div style="margin:0 0 12px;">
+  <span style="display:inline-block; background-color:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Approved &amp; Ready</span>
+</div>
+<h1 style="margin:0 0 10px; font-size:21px; font-weight:700; color:#0f172a;">Your workspace is approved!</h1>
+<p style="margin:0 0 18px; color:#475569;">
+  Great news — your organization <strong style="color:#0f172a;">{{ org.name }}</strong> has been approved and provisioned on {{ brand_name }}.
 </p>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; margin:16px 0;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; margin:18px 0;">
   <tr>
-    <td style="padding:14px 18px; font-size:14px;">
-      <div><strong>Workspace URL:</strong> <a href="{{ org_url }}" style="color:#2563eb;">{{ org_url }}</a></div>
-      <div><strong>Tenant Admin Username:</strong> {{ org.initial_admin_username|default:"admin" }}</div>
-      <div><strong>Client Portal:</strong> <a href="{{ client_url }}" style="color:#2563eb;">{{ client_url }}</a></div>
+    <td style="padding:10px 18px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;">
+        <tr>
+          <td style="padding:8px 0; color:#64748b; border-bottom:1px solid #e2e8f0;">Workspace URL</td>
+          <td align="right" style="padding:8px 0; border-bottom:1px solid #e2e8f0;"><a href="{{ org_url }}" style="color:#663da0; font-weight:600; text-decoration:none;">{{ org_url }}</a></td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0; color:#64748b; border-bottom:1px solid #e2e8f0;">Tenant Admin Username</td>
+          <td align="right" style="padding:8px 0; font-weight:600; color:#0f172a; border-bottom:1px solid #e2e8f0;">{{ org.initial_admin_username|default:"admin" }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0; color:#64748b;">Client Portal</td>
+          <td align="right" style="padding:8px 0;"><a href="{{ client_url }}" style="color:#663da0; font-weight:600; text-decoration:none;">{{ client_url }}</a></td>
+        </tr>
+      </table>
     </td>
   </tr>
 </table>
-<p style="margin:18px 0 0;">
-  <a href="{{ org_url }}" style="display:inline-block; background-color:#16a34a; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">Launch Workspace</a>
+<p style="margin:22px 0 0;">
+  <a href="{{ org_url }}" style="display:inline-block; background-color:#663da0; color:#ffffff; text-decoration:none; padding:12px 22px; border-radius:8px; font-weight:600; font-size:14px;">Launch Workspace</a>
 </p>
 {% endblock %}

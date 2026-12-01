@@ -1,20 +1,26 @@
 {% extends "saas/emails/base.html" %}
 {% block content %}
 {% if is_suspended %}
-<h1 style="margin:0 0 12px; font-size:20px; color:#991b1b;">Workspace Suspended</h1>
-<p style="margin:0 0 14px;">
-  Your {{ brand_name }} workspace <strong>{{ org.name }}</strong> has been suspended by an administrator.
+<div style="margin:0 0 12px;">
+  <span style="display:inline-block; background-color:#fff1f2; color:#be123c; border:1px solid #fecdd3; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Suspended</span>
+</div>
+<h1 style="margin:0 0 10px; font-size:21px; font-weight:700; color:#0f172a;">Workspace Suspended</h1>
+<p style="margin:0 0 14px; color:#475569;">
+  Your {{ brand_name }} workspace <strong style="color:#0f172a;">{{ org.name }}</strong> has been suspended by an administrator.
 </p>
-<p style="margin:0;">
-  Please contact support or check your <a href="{{ client_url }}" style="color:#2563eb;">Client Portal</a> for details.
+<p style="margin:0; color:#475569;">
+  Please contact support or check your <a href="{{ client_url }}" style="color:#663da0; font-weight:600; text-decoration:none;">Client Portal</a> for details.
 </p>
 {% else %}
-<h1 style="margin:0 0 12px; font-size:20px; color:#166534;">Workspace Reactivated</h1>
-<p style="margin:0 0 14px;">
-  Your {{ brand_name }} workspace <strong>{{ org.name }}</strong> is active again.
+<div style="margin:0 0 12px;">
+  <span style="display:inline-block; background-color:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Active</span>
+</div>
+<h1 style="margin:0 0 10px; font-size:21px; font-weight:700; color:#0f172a;">Workspace Reactivated</h1>
+<p style="margin:0 0 18px; color:#475569;">
+  Your {{ brand_name }} workspace <strong style="color:#0f172a;">{{ org.name }}</strong> is active again and ready for use.
 </p>
-<p style="margin:18px 0 0;">
-  <a href="{{ org_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">Open Workspace</a>
+<p style="margin:0;">
+  <a href="{{ org_url }}" style="display:inline-block; background-color:#663da0; color:#ffffff; text-decoration:none; padding:12px 22px; border-radius:8px; font-weight:600; font-size:14px;">Open Workspace</a>
 </p>
 {% endif %}
 {% endblock %}

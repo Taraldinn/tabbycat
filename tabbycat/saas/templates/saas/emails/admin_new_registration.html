@@ -1,19 +1,33 @@
 {% extends "saas/emails/base.html" %}
 {% block content %}
-<h1 style="margin:0 0 12px; font-size:20px; color:#111827;">New Registration Awaiting Approval</h1>
-<p style="margin:0 0 14px;">
+<div style="margin:0 0 12px;">
+  <span style="display:inline-block; background-color:#fff7ed; color:#c2410c; border:1px solid #fed7aa; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px;">Pending Review</span>
+</div>
+<h1 style="margin:0 0 10px; font-size:21px; font-weight:700; color:#0f172a;">New Registration Awaiting Approval</h1>
+<p style="margin:0 0 18px; color:#475569;">
   A new organization has registered and is waiting for admin review.
 </p>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; margin:16px 0;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; margin:18px 0;">
   <tr>
-    <td style="padding:14px 18px; font-size:14px;">
-      <div><strong>Organization:</strong> {{ org.name }} (<code>{{ org.slug }}</code>)</div>
-      <div><strong>Owner:</strong> {{ org.owner.username }}</div>
-      <div><strong>Contact Email:</strong> {{ org.contact_email }}</div>
+    <td style="padding:10px 18px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;">
+        <tr>
+          <td style="padding:8px 0; color:#64748b; border-bottom:1px solid #e2e8f0;">Organization</td>
+          <td align="right" style="padding:8px 0; font-weight:600; color:#0f172a; border-bottom:1px solid #e2e8f0;">{{ org.name }} (<code>{{ org.slug }}</code>)</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0; color:#64748b; border-bottom:1px solid #e2e8f0;">Owner</td>
+          <td align="right" style="padding:8px 0; font-weight:600; color:#0f172a; border-bottom:1px solid #e2e8f0;">{{ org.owner.username }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0; color:#64748b;">Contact Email</td>
+          <td align="right" style="padding:8px 0; color:#0f172a;">{{ org.contact_email }}</td>
+        </tr>
+      </table>
     </td>
   </tr>
 </table>
-<p style="margin:18px 0 0;">
-  <a href="{{ queue_url }}" style="display:inline-block; background-color:#2563eb; color:#ffffff; text-decoration:none; padding:10px 18px; border-radius:6px; font-weight:600;">Review Registration Queue</a>
+<p style="margin:22px 0 0;">
+  <a href="{{ queue_url }}" style="display:inline-block; background-color:#663da0; color:#ffffff; text-decoration:none; padding:12px 22px; border-radius:8px; font-weight:600; font-size:14px;">Review Registration Queue</a>
 </p>
 {% endblock %}
