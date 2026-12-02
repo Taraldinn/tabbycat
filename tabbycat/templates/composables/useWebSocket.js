@@ -3,12 +3,16 @@ class WebSocketBridge {
   constructor() {
     this.socket = null
     this.listeners = {}
+    this.closedByUser = false
+    this.reconnectTimer = null
+    this.reconnectDelay = null
   }
 
   connect(url, protocols = [], options = {}) {
     this.socket = new WebSocket(url, protocols)
 
     this.socket.onopen = () => {
+      this.reconnectDelay = null // Reset the backoff after a successful connection
       this.emit('connected')
     }
 
@@ -16,36 +20,39 @@ class WebSocketBridge {
       this.emit('message', event)
     }
 
-    this.socket.onclose = () => {
-      this.emit('disconnected')
-    }
-
     this.socket.onerror = (error) => {
       this.emit('error', error)
     }
 
-    // Add reconnection logic if options provided
-    if (options.reconnect !== false) {
-      this.setupReconnection(url, protocols, options)
+    this.socket.onclose = () => {
+      // A deliberate close() (e.g. component unmount) is not a lost connection
+      if (this.closedByUser) {
+        return
+      }
+      this.emit('disconnected')
+      if (options.reconnect !== false) {
+        this.scheduleReconnect(url, protocols, options)
+      }
     }
   }
 
-  setupReconnection(url, protocols, options) {
+  scheduleReconnect(url, protocols, options) {
     const minDelay = options.minReconnectionDelay || 1000
     const maxDelay = options.maxReconnectionDelay || 30000
     const delayFactor = options.reconnectionDelayGrowFactor || 1.5
-    let currentDelay = minDelay
 
-    this.socket.onclose = () => {
-      this.emit('disconnected')
-
-      setTimeout(() => {
-        if (this.socket.readyState === WebSocket.CLOSED) {
-          this.connect(url, protocols, options)
-          currentDelay = Math.min(currentDelay * delayFactor, maxDelay)
-        }
-      }, currentDelay)
+    if (this.reconnectDelay === null) {
+      this.reconnectDelay = minDelay
     }
+    const delay = this.reconnectDelay
+    this.reconnectDelay = Math.min(delay * delayFactor, maxDelay)
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null
+      if (!this.closedByUser) {
+        this.connect(url, protocols, options)
+      }
+    }, delay)
   }
 
   addEventListener(event, callback) {
@@ -74,6 +81,11 @@ class WebSocketBridge {
   }
 
   close() {
+    this.closedByUser = true
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
     if (this.socket) {
       this.socket.close()
     }
@@ -196,20 +208,22 @@ export function useWebSocket (options) {
         receiveFromSocket(socketLabel, payload.data)
       })
 
-      webSocketBridge.socket.addEventListener('open', (() => {
+      // Listen on the bridge (not the raw socket): the bridge replaces its socket on
+      // every reconnect, so listeners attached to the first socket never see later ones
+      webSocketBridge.addEventListener('connected', () => {
         logConnectionInfo('connected to', socketPath)
         dismissLostConnectionAlert()
-      }).bind(socketPath))
+      })
 
-      webSocketBridge.socket.addEventListener('error', (() => {
+      webSocketBridge.addEventListener('error', () => {
         logConnectionInfo('error in', socketPath)
-      }).bind(socketPath))
+      })
 
-      webSocketBridge.socket.addEventListener('close', (() => {
+      webSocketBridge.addEventListener('disconnected', () => {
         lostConnections.value += 1
         logConnectionInfo('disconnected from', socketPath)
         showLostConnectionAlert()
-      }).bind(socketPath))
+      })
 
       bridges[socketLabel] = webSocketBridge
     }
@@ -218,7 +232,7 @@ export function useWebSocket (options) {
   onBeforeUnmount(() => {
     for (const [label, bridge] of Object.entries(bridges)) {
       try {
-        bridge?.socket?.close()
+        bridge?.close()
       } catch (e) {
         // noop
       }
