@@ -23,6 +23,7 @@ from saas.schema import (
     get_schema_tables,
     migrate_tenant_schema,
     provision_tenant_schema,
+    provision_tenant_schema_async,
     reset_tenant_admin_password,
 )
 from saas.urls_helper import (
@@ -179,9 +180,10 @@ def approve_registration(request, org_id):
     org.save(update_fields=['status', 'approved_at', 'approved_by', 'updated_at'])
     org.ensure_system_domain()
 
+    queued_async = False
     if not org.db_provisioned:
         temp_password = (request.POST.get('tenant_admin_password') or '').strip() or None
-        provision_tenant_schema(
+        queued_async = provision_tenant_schema_async(
             org,
             admin_username=org.initial_admin_username or 'admin',
             admin_email=org.contact_email,
@@ -207,10 +209,17 @@ def approve_registration(request, org_id):
         details={'schema_name': org.schema_name},
     )
     send_registration_approved_email(org, request=request)
-    messages.success(
-        request,
-        f"Approved and provisioned '{org.name}' ({get_org_default_domain_for_request(request, org)}).",
-    )
+    if queued_async:
+        messages.success(
+            request,
+            f"Approved '{org.name}' ({get_org_default_domain_for_request(request, org)}). "
+            "Database schema is provisioning in the background and will be ready shortly.",
+        )
+    else:
+        messages.success(
+            request,
+            f"Approved and provisioned '{org.name}' ({get_org_default_domain_for_request(request, org)}).",
+        )
     return redirect('saas_admin:registrations')
 
 
@@ -326,7 +335,7 @@ def organization_create(request):
                     TournamentPackageGrant.objects.create(organization=org, plan=plan)
 
             if form.cleaned_data.get('provision_now'):
-                provision_tenant_schema(
+                provision_tenant_schema_async(
                     org,
                     admin_username=form.cleaned_data['tenant_admin_username'],
                     admin_email=org.contact_email,
@@ -339,7 +348,7 @@ def organization_create(request):
                 action='org.created',
                 details={'slug': org.slug, 'provisioned': org.db_provisioned},
             )
-            if org.db_provisioned:
+            if form.cleaned_data.get('provision_now'):
                 send_registration_welcome_email(org, is_instant=True, request=request)
             messages.success(
                 request,
@@ -417,7 +426,7 @@ def organization_status_action(request, org_id):
         org.save(update_fields=['status', 'approved_at', 'approved_by', 'updated_at'])
         org.ensure_system_domain()
         if not org.db_provisioned:
-            provision_tenant_schema(
+            provision_tenant_schema_async(
                 org,
                 admin_username=org.initial_admin_username or 'admin',
                 admin_email=org.contact_email,
@@ -537,14 +546,21 @@ def database_backup_download(request, filename):
 @require_POST
 def database_provision(request, org_id):
     org = get_object_or_404(Organization, pk=org_id)
-    provision_tenant_schema(org, admin_username=org.initial_admin_username or 'admin', admin_email=org.contact_email)
+    queued_async = provision_tenant_schema_async(
+        org,
+        admin_username=org.initial_admin_username or 'admin',
+        admin_email=org.contact_email,
+    )
     SaaSAuditLog.objects.create(
         actor=request.user,
         organization=org,
         action='db.provisioned',
-        details={'schema_name': org.schema_name},
+        details={'schema_name': org.schema_name, 'async': queued_async},
     )
-    messages.success(request, f"Provisioned isolated schema '{org.schema_name}'.")
+    if queued_async:
+        messages.success(request, f"Provisioning isolated schema '{org.schema_name}' in the background.")
+    else:
+        messages.success(request, f"Provisioned isolated schema '{org.schema_name}'.")
     return redirect(request.POST.get('next') or 'saas_admin:databases')
 
 

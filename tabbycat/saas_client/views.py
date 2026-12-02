@@ -26,7 +26,7 @@ from saas.emails import (
 )
 from saas.limits import get_tenant_usage
 from saas.models import Organization, OrganizationDomain, PlatformConfig, SaaSAuditLog
-from saas.schema import provision_tenant_schema, reset_tenant_admin_password
+from saas.schema import provision_tenant_schema_async, reset_tenant_admin_password
 from saas.urls_helper import (
     build_org_url,
     get_domain_context,
@@ -86,7 +86,7 @@ def _provision_new_org(user, name, slug, email, tenant_admin_username, tenant_ad
     )
     if is_instant:
         org.ensure_system_domain()
-        provision_tenant_schema(
+        provision_tenant_schema_async(
             org,
             admin_username=tenant_admin_username,
             admin_email=email,

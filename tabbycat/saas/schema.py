@@ -1,11 +1,17 @@
 import contextlib
 import contextvars
+import logging
 import re
+import sys
+import threading
 from typing import Any, Dict, List, Optional
 
+from django.conf import settings
 from django.core.management import call_command
-from django.db import connection
+from django.db import connection, connections
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 PUBLIC_SCHEMA = 'public'
 SCHEMA_NAME_RE = re.compile(r'^(public|tenant_[a-z0-9_]{1,50})$')
@@ -169,6 +175,54 @@ def provision_tenant_schema(
         with public_schema_context():
             organization.initial_admin_password_hash = ''
             organization.save(update_fields=['initial_admin_password_hash', 'updated_at'])
+
+
+def provision_tenant_schema_async(
+    organization,
+    admin_username: Optional[str] = None,
+    admin_email: Optional[str] = None,
+    admin_password: Optional[str] = None,
+) -> bool:
+    """Provision a tenant schema in a background daemon thread so HTTP requests return
+    immediately. Runs synchronously during test runs unless SAAS_SYNC_PROVISION is False.
+    Returns True if dispatched asynchronously, False if executed synchronously.
+    """
+    if getattr(settings, 'SAAS_SYNC_PROVISION', False) or ('test' in sys.argv):
+        provision_tenant_schema(
+            organization,
+            admin_username=admin_username,
+            admin_email=admin_email,
+            admin_password=admin_password,
+        )
+        return False
+
+    org_id = organization.pk
+    schema_name = organization.schema_name
+
+    def _run():
+        try:
+            connections.close_all()
+            with public_schema_context():
+                from saas.models import Organization
+
+                org = Organization.objects.get(pk=org_id)
+                provision_tenant_schema(
+                    org,
+                    admin_username=admin_username,
+                    admin_email=admin_email,
+                    admin_password=admin_password,
+                )
+        except Exception:
+            logger.exception("Background schema provisioning failed for org_id=%s (%s)", org_id, schema_name)
+        finally:
+            connections.close_all()
+
+    threading.Thread(
+        target=_run,
+        name=f"saas-provision-{schema_name}",
+        daemon=True,
+    ).start()
+    return True
 
 
 def reset_tenant_admin_password(organization, username: str, new_password: str) -> bool:
