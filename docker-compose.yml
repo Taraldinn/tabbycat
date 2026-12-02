@@ -21,7 +21,7 @@ services:
       - "${POSTGRES_HOST_PORT:-5435}:5432"
 
   redis:
-    image: redis:6
+    image: redis:8
     volumes:
       - redis_data:/data
     ports:
