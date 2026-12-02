@@ -9,6 +9,8 @@ SHELL ["/bin/bash", "--login", "-c"]
 ENV PYTHONUNBUFFERED=1
 # Needed for correct settings input
 ENV IN_DOCKER=1
+# Makes run-asgi.py bind Daphne to /tmp/asgi.socket for nginx (not TCP)
+ENV USING_NGINX=1
 ENV PIP_ROOT_USER_ACTION=ignore
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
