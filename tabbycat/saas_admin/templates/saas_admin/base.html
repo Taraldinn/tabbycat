@@ -285,6 +285,7 @@
 
       <div class="sidebar-footer">
         <div>Signed in as <strong>{{ request.user.username }}</strong></div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}" href="{% url 'saas_admin:change_password' %}" style="margin-top:6px;">Change Password</a>
         <form method="post" action="{% url 'saas_admin:logout' %}" style="margin-top:10px;">
           {% csrf_token %}
           <button class="btn btn-ghost btn-sm" type="submit">Log out</button>

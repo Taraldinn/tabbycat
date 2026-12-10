@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.hashers import make_password
 from django.db.models import Q, Sum
 from django.http import FileResponse, Http404, JsonResponse
@@ -74,6 +75,23 @@ def admin_login(request):
 def admin_logout(request):
     logout(request)
     return redirect('saas_admin:login')
+
+
+@saas_owner_required
+def change_password(request):
+    """Let the signed-in platform superuser change their own password."""
+    if request.method == 'POST':
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
+            # Keep this session valid; other sessions for this user are logged out.
+            update_session_auth_hash(request, user)
+            SaaSAuditLog.objects.create(actor=user, action='account.password_changed', details={})
+            messages.success(request, "Your password has been changed.")
+            return redirect('saas_admin:change_password')
+    else:
+        form = PasswordChangeForm(request.user)
+    return render(request, 'saas_admin/change_password.html', {'form': form})
 
 
 @saas_owner_required

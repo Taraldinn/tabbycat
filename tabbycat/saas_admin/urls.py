@@ -5,6 +5,7 @@ from . import views
 _admin_patterns = [
     path('login/', views.admin_login, name='login'),
     path('logout/', views.admin_logout, name='logout'),
+    path('account/password/', views.change_password, name='change_password'),
     path('', views.dashboard, name='dashboard'),
     path('registrations/', views.registration_queue, name='registrations'),
     path('registrations/<int:org_id>/approve/', views.approve_registration, name='approve_registration'),
