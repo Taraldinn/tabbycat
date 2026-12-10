@@ -36,7 +36,7 @@
             <div class="inline">
               <form method="post" action="{% url 'saas_admin:approve_registration' org.id %}" class="inline">
                 {% csrf_token %}
-                <input type="password" name="tenant_admin_password" placeholder="Optional tab password" style="width:165px; min-height:34px; padding:6px 10px; margin:0;">
+                <input type="password" name="tenant_admin_password" placeholder="Optional tab password" autocomplete="new-password" style="width:165px; min-height:34px; padding:6px 10px; margin:0;">
                 <button class="btn btn-success btn-sm" type="submit">Approve &amp; Provision</button>
               </form>
               <form method="post" action="{% url 'saas_admin:reject_registration' org.id %}" class="inline">

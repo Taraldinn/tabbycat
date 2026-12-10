@@ -17,7 +17,7 @@ class ClientRegistrationForm(forms.Form):
 
     username = forms.CharField(max_length=150, label='Portal Username')
     email = forms.EmailField(label='Email Address')
-    password = forms.CharField(widget=forms.PasswordInput, min_length=6, label='Portal Password')
+    password = forms.CharField(widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), min_length=6, label='Portal Password')
     organization_name = forms.CharField(max_length=150, label='Organization Name')
     organization_slug = forms.SlugField(
         max_length=50,
@@ -31,7 +31,7 @@ class ClientRegistrationForm(forms.Form):
         label='Tab Site Admin Username',
     )
     tenant_admin_password = forms.CharField(
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
         min_length=6,
         label='Tab Site Admin Password',
     )
@@ -56,7 +56,7 @@ class CreateAdditionalOrgForm(forms.Form):
     contact_email = forms.EmailField(label='Contact Email')
     tenant_admin_username = forms.CharField(max_length=150, initial='admin', label='Tab Site Admin Username')
     tenant_admin_password = forms.CharField(
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
         min_length=6,
         label='Tab Site Admin Password',
     )
@@ -92,9 +92,12 @@ class ManualPaymentForm(forms.Form):
 
 
 class ClientResetTabPasswordForm(forms.Form):
-    username = forms.CharField(max_length=150, initial='admin', label='Tab Site Admin Username')
-    new_password = forms.CharField(widget=forms.PasswordInput, min_length=6, label='New Password')
-    confirm_password = forms.CharField(widget=forms.PasswordInput, min_length=6, label='Confirm New Password')
+    username = forms.CharField(
+        max_length=150, initial='admin', label='Tab Site Admin Username',
+        widget=forms.TextInput(attrs={'autocomplete': 'off'}),
+    )
+    new_password = forms.CharField(widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), min_length=6, label='New Password')
+    confirm_password = forms.CharField(widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), min_length=6, label='Confirm New Password')
 
     def clean(self):
         cleaned = super().clean()

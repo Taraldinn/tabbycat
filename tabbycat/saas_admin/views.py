@@ -630,7 +630,7 @@ def database_reset_admin(request, org_id):
         else:
             messages.error(request, "Tenant schema is not provisioned yet.")
     else:
-        messages.error(request, "Invalid password reset input (minimum 6 characters).")
+        messages.error(request, "Invalid password reset input: passwords must match and be at least 6 characters.")
     return redirect(request.POST.get('next') or 'saas_admin:organization_detail', org_id=org.id)
 
 

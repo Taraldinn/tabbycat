@@ -19,14 +19,14 @@ class CreateOrganizationForm(forms.Form):
     )
     new_owner_username = forms.CharField(max_length=150, required=False, label='New Owner Username')
     new_owner_password = forms.CharField(
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
         required=False,
         label='New Owner Password',
     )
     tenant_admin_username = forms.CharField(max_length=150, initial='admin', label='Tenant Tab Admin Username')
     tenant_admin_password = forms.CharField(
-        widget=forms.PasswordInput,
-        initial='changeme123',
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        min_length=6,
         label='Tenant Tab Admin Password',
     )
     plan = forms.ModelChoiceField(
@@ -173,8 +173,19 @@ class TestSMTPForm(forms.Form):
 
 
 class ResetTenantAdminPasswordForm(forms.Form):
-    username = forms.CharField(max_length=150, initial='admin')
-    new_password = forms.CharField(widget=forms.PasswordInput, min_length=6)
+    # autocomplete hints stop browsers treating this as a login form and
+    # silently filling a saved password into new_password.
+    username = forms.CharField(max_length=150, initial='admin', widget=forms.TextInput(attrs={'autocomplete': 'off'}))
+    new_password = forms.CharField(widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), min_length=6)
+    confirm_password = forms.CharField(widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), min_length=6)
+
+    def clean(self):
+        cleaned = super().clean()
+        pw1 = cleaned.get('new_password')
+        pw2 = cleaned.get('confirm_password')
+        if pw1 and pw2 and pw1 != pw2:
+            raise forms.ValidationError("New password and confirmation do not match.")
+        return cleaned
 
 
 class AdminNoticeForm(forms.Form):

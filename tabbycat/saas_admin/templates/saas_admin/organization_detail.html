@@ -143,6 +143,7 @@
       <input type="hidden" name="next" value="{% url 'saas_admin:organization_detail' org.id %}">
       <div class="form-row"><label for="{{ reset_form.username.id_for_label }}">Tenant Admin Username</label>{{ reset_form.username }}</div>
       <div class="form-row"><label for="{{ reset_form.new_password.id_for_label }}">New Password</label>{{ reset_form.new_password }}</div>
+      <div class="form-row"><label for="{{ reset_form.confirm_password.id_for_label }}">Confirm New Password</label>{{ reset_form.confirm_password }}</div>
       <button class="btn btn-secondary" type="submit">Set Tenant Admin Password</button>
     </form>
   </div>
